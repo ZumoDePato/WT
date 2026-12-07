@@ -66,7 +66,10 @@ img.joint{pointer-events:none;-webkit-user-drag:none}
 .big.ok{color:var(--g1)} .big.warn{color:#C99A10} .big.over{color:var(--over)}
 .sub{font-size:17px;color:var(--muted);margin-top:2px}
 .ctrl{display:flex;justify-content:center;gap:22px;margin-top:16px}
-.round{width:78px;height:78px;border-radius:50%;font-size:42px;font-weight:600;line-height:1}
+.round{width:78px;height:78px;border-radius:50%;display:grid;place-items:center;padding:0}
+.round svg{width:34px;height:34px;display:block}
+button:focus{outline:none}
+button:focus-visible{outline:3px solid var(--leaf);outline-offset:3px}
 .minus{background:var(--bg);color:var(--g2)}
 .plus{background:var(--g1);color:#fff;box-shadow:0 5px 0 var(--g2)}
 .plus:active{transform:translateY(4px);box-shadow:0 1px 0 var(--g2)}
@@ -213,8 +216,8 @@ nav.tabs svg{width:22px;height:22px}
       <div class="big" id="bigNum">0</div>
       <div class="sub" id="bigSub"></div>
       <div class="ctrl">
-        <button class="round minus" id="minus" aria-label="Quitar">−</button>
-        <button class="round plus" id="plus" aria-label="Sumar">+</button>
+        <button class="round minus" id="minus" aria-label="Quitar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg></button>
+        <button class="round plus" id="plus" aria-label="Sumar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg></button>
       </div>
     </section>
 
@@ -287,15 +290,18 @@ const TYPES = [
 const typeOf = id => TYPES.find(t => t.id === id) || {name:'—', color:'#9DB592'};
 
 function def(){ return {counts:{}, buys:[], dealers:[], settings:{dayCap:3, weekCap:12, moneyCap:60}}; }
+const LS_BAK = LS + '-backup';
+function parseData(raw){
+  try{ const d = JSON.parse(raw); if(d && typeof d === 'object'){ const b = def(); return {...b, ...d, settings:{...b.settings, ...(d.settings||{})}}; } }catch(e){}
+  return null;
+}
 function load(){
-  try{
-    const d = JSON.parse(localStorage.getItem(LS));
-    if(d){ const b = def(); return {...b, ...d, settings:{...b.settings, ...(d.settings||{})}}; }
-  }catch(e){}
-  return def();
+  try{ return parseData(localStorage.getItem(LS)) || parseData(localStorage.getItem(LS_BAK)) || def(); }catch(e){ return def(); }
 }
 let S = load();
-function save(){ try{ localStorage.setItem(LS, JSON.stringify(S)); }catch(e){} }
+function save(){ try{ const j = JSON.stringify(S); localStorage.setItem(LS, j); localStorage.setItem(LS_BAK, j); }catch(e){} }
+// pide al navegador que no borre los datos (iOS/Android pueden limpiar webs poco usadas)
+try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist(); }catch(e){}
 
 /* ---------- fechas ---------- */
 const pad = n => String(n).padStart(2,'0');
