@@ -268,6 +268,82 @@ function dailyBonus(){
   else touchSettings();
 }
 
+/* ---------- coleccionables y animaciones ---------- */
+const STRAINS = [
+  { id:'skunk', n:'Skunk #1', r:'c', h:105 }, { id:'cheese', n:'Cheese', r:'c', h:50 }, { id:'jack', n:'Jack Herer', r:'c', h:130 },
+  { id:'sour', n:'Sour Diesel', r:'c', h:78 }, { id:'widow', n:'White Widow', r:'c', h:160 },
+  { id:'amnesia', n:'Amnesia Haze', r:'r', h:90 }, { id:'gelato', n:'Gelato', r:'r', h:290 }, { id:'mimosa', n:'Mimosa', r:'r', h:28 }, { id:'zkittlez', n:'Zkittlez', r:'r', h:330 },
+  { id:'gorilla', n:'Gorilla Glue', r:'l', h:150 }, { id:'runtz', n:'Runtz', r:'l', h:310 }, { id:'northern', n:'Northern Lights', r:'l', h:215 }
+];
+const RAR = { c:'Común', r:'Rara', l:'Legendaria' }, PACK = 6, DUPE = 3;
+const REDUCE = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+function cepaLeaf(h){
+  const id = 'g' + Math.random().toString(36).slice(2, 8);
+  const p = [[-78,22],[-50,30],[-24,38],[0,44],[24,38],[50,30],[78,22]].map(([a, l]) =>
+    `<ellipse cx="50" cy="${88 - l}" rx="${(l * .2).toFixed(1)}" ry="${l}" transform="rotate(${a} 50 88)" fill="url(#${id})"/>`).join('');
+  return `<svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="hsl(${h} 70% 62%)"/><stop offset="1" stop-color="hsl(${h} 70% 30%)"/></linearGradient></defs>${p}<path d="M50 88V98" stroke="hsl(${h} 50% 25%)" stroke-width="3.5" stroke-linecap="round"/></svg>`;
+}
+const cardHtml = it => `<div class="ccard r-${it.r}" style="--h:${it.h}"><div class="cleaf">${cepaLeaf(it.h)}</div><b>${it.n}</b><small>${RAR[it.r]}</small></div>`;
+function rain(box, hues, n){
+  if(REDUCE) return;
+  for(let i = 0; i < (n || 26); i++){
+    const d = document.createElement('span'); d.className = 'lrain';
+    d.style.cssText = `left:${Math.random() * 100}%;--s:${22 + Math.random() * 26}px;--d:${2.4 + Math.random() * 2.2}s;--dl:${Math.random() * 1.1}s;--dr:${(Math.random() - .5) * 160}px;--sp:${2 + Math.random() * 3}s`;
+    d.innerHTML = cepaLeaf(hues[i % hues.length]); box.appendChild(d);
+  }
+}
+function fxOverlay(html, ms){
+  const ov = document.createElement('div'); ov.className = 'fxov'; ov.innerHTML = html; document.body.appendChild(ov);
+  let done = false; const close = () => { if(done) return; done = true; ov.classList.add('out'); setTimeout(() => ov.remove(), 300); };
+  ov.addEventListener('click', () => { if(ov.dataset.ready !== '0') close(); }); if(ms) setTimeout(close, ms);
+  return { ov, close };
+}
+function flyCoins(r, n){
+  if(REDUCE) return; const t = $('coinBtn').getBoundingClientRect(); if(!t.width) return;
+  for(let i = 0; i < n; i++){
+    const c = document.createElement('div'); c.className = 'flycoin'; c.innerHTML = '<img src="img/papela-v2.webp" alt="">'; document.body.appendChild(c);
+    const x0 = r.left + r.width / 2 - 17, y0 = r.top + r.height / 2 - 13, x1 = t.left + t.width / 2 - 17, y1 = t.top + t.height / 2 - 13;
+    const mx = (x0 + x1) / 2 + (Math.random() - .5) * 120, my = Math.min(y0, y1) - 60 - Math.random() * 80;
+    c.animate([{ transform:`translate(${x0}px,${y0}px) scale(.6) rotate(0deg)`, opacity:1 }, { transform:`translate(${mx}px,${my}px) scale(1.1) rotate(180deg)`, offset:.45 }, { transform:`translate(${x1}px,${y1}px) scale(.5) rotate(360deg)`, opacity:.9 }],
+      { duration: 900 + Math.random() * 300, delay: i * 70, easing:'cubic-bezier(.4,.1,.5,1)', fill:'both' })
+      .onfinish = () => { c.remove(); if(i === n - 1) $('coinBtn').animate([{ transform:'scale(1.25)' }, { transform:'scale(1)' }], { duration: 300 }); };
+  }
+}
+function celebrate(it, rect){
+  flyCoins(rect, Math.min(8, 3 + Math.round(it.price / 5)));
+  const sw = it.sw.map(c => `<i style="background:${c}"></i>`).join('');
+  const { ov } = fxOverlay(`<div class="glow"></div><div class="unl">${sw}</div><h3>${it.name}</h3><p>¡Desbloqueado y puesto!</p><p class="tap">Toca para seguir</p>`, 2800);
+  rain(ov, [100, 130, 150, 80, 50]); try{ navigator.vibrate && navigator.vibrate(30); }catch(e){}
+}
+function openPack(rect){
+  const s = S.settings; if((s.coins || 0) < PACK) return;
+  s.coins -= PACK;
+  const roll = Math.random() * 100, r = roll < 60 ? 'c' : roll < 90 ? 'r' : 'l', pool = STRAINS.filter(x => x.r === r), it = pool[Math.floor(Math.random() * pool.length)];
+  const dup = (s.owned || []).includes(it.id);
+  if(dup) s.coins += DUPE; else s.owned = [...new Set([...(s.owned || []), it.id])];
+  touchSettings(); updateCoinUi();
+  const { ov } = fxOverlay(`<div class="pack">${cepaLeaf(110)}<span>WT</span></div>`); ov.dataset.ready = '0';
+  const pk = ov.querySelector('.pack');
+  setTimeout(() => { pk.classList.add('go'); setTimeout(() => {
+    ov.innerHTML = `<div class="glow" style="${it.r === 'l' ? '' : 'opacity:.5'}"></div><div class="revc">${cardHtml(it)}</div><h3>${dup ? '¡Repetida!' : '¡Cepa nueva!'}</h3><p>${dup ? `Te devolvemos ${DUPE} papelas` : `${it.n} · ${RAR[it.r]}`}</p><p class="tap">Toca para seguir</p>`;
+    rain(ov, [it.h, it.h + 20, 50, 110], it.r === 'l' ? 42 : 22); ov.dataset.ready = '1';
+    try{ navigator.vibrate && navigator.vibrate(it.r === 'l' ? [40, 40, 80] : 30); }catch(e){}
+    renderShop();
+  }, REDUCE ? 0 : 330); }, REDUCE ? 0 : 1000);
+}
+window.plusFx = function(){
+  if(REDUCE) return; const b = $('plus'); if(!b) return; const r = b.getBoundingClientRect(); if(!r.width) return;
+  const ring = document.createElement('div'); ring.className = 'ringfx'; ring.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`; document.body.appendChild(ring);
+  ring.animate([{ transform:'scale(1)', opacity:.8 }, { transform:'scale(1.9)', opacity:0 }], { duration: 520, easing:'ease-out' }).onfinish = () => ring.remove();
+  const t = document.createElement('div'); t.className = 'plusfx'; t.innerHTML = cepaLeaf(105) + '+1'; t.style.left = (r.left + r.width / 2 - 34) + 'px'; t.style.top = (r.top - 8) + 'px'; document.body.appendChild(t);
+  t.animate([{ transform:'translateY(0) scale(.6)', opacity:0 }, { transform:'translateY(-30px) scale(1.15)', opacity:1, offset:.25 }, { transform:'translateY(-96px) scale(1)', opacity:0 }], { duration: 850, easing:'ease-out' }).onfinish = () => t.remove();
+  for(let i = 0; i < 5; i++){
+    const l = document.createElement('div'); l.className = 'plusfx'; l.innerHTML = cepaLeaf(90 + i * 14); l.firstChild.style.cssText = 'width:18px;height:18px'; l.style.left = (r.left + r.width / 2 - 9) + 'px'; l.style.top = (r.top + r.height / 2 - 9) + 'px'; document.body.appendChild(l);
+    const a = -Math.PI / 2 + (i - 2) * .55, d = 70 + Math.random() * 40;
+    l.animate([{ transform:'translate(0,0) rotate(0)', opacity:1 }, { transform:`translate(${Math.cos(a) * d}px,${Math.sin(a) * d}px) rotate(${(i - 2) * 140}deg)`, opacity:0 }], { duration: 650 + i * 40, easing:'cubic-bezier(.2,.7,.4,1)' }).onfinish = () => l.remove();
+  }
+};
+
 /* ---------- CBD shop ---------- */
 const sw3 = a => `<span class="swatch">${a.map(c => `<i style="background:${c}"></i>`).join('')}</span>`;
 function shopRow(kind, it, list){
@@ -286,6 +362,11 @@ function renderShop(){
     </section>
     <section class="card"><h2>Temas de color</h2>${PALS.map(p => shopRow('pal', p, PALS)).join('')}</section>
     <section class="card"><h2>Animación de la ceniza</h2>${FXS.map(p => shopRow('fx', p, FXS)).join('')}</section>
+    <section class="card"><div class="colhead"><h2>Colección de cepas</h2><span>${STRAINS.filter(x => (s.owned || []).includes(x.id)).length}/${STRAINS.length}</span></div>
+      <div class="cgrid">${STRAINS.map(x => (s.owned || []).includes(x.id) ? cardHtml(x) : '<div class="ccard lock" style="--h:120">?</div>').join('')}</div>
+      <button class="packbtn" data-pack="1" ${(s.coins || 0) < PACK ? 'disabled' : ''}>Abrir sobre <span class="coin sm"><img src="img/papela-v2.webp" alt=""></span>${PACK}</button>
+      <p class="muted" style="margin:10px 4px 0;font-size:13px">Cada sobre trae una cepa al azar: comunes, raras y legendarias. Si te sale repetida, te devolvemos ${DUPE} papelas.</p>
+    </section>
     <section class="card"><h2>Ajustes</h2>
       ${tg('tPlants','Papelas que aparecen', s.plants !== false, 'Salen por los lados de vez en cuando')}
       ${tg('tAsh','Ceniza en el panel', s.ash !== false, 'La montañita que se acumula con cada porro')}
@@ -295,13 +376,14 @@ function renderShop(){
 }
 $('tab-shop').addEventListener('click', e => {
   const b = e.target.closest('[data-buy],[data-eq]'); if(!b) return;
-  const buy = b.dataset.buy, [kind, id] = (buy || b.dataset.eq).split(':'), list = kind === 'pal' ? PALS : FXS, it = list.find(x => x.id === id); if(!it) return;
+  const rect = b.getBoundingClientRect(), buy = b.dataset.buy, [kind, id] = (buy || b.dataset.eq).split(':'), list = kind === 'pal' ? PALS : FXS, it = list.find(x => x.id === id); if(!it) return;
   const s = S.settings;
   if(buy){ if((s.coins || 0) < it.price) return; s.coins -= it.price; s.owned = [...new Set([...(s.owned || []), id])]; }
   if(kind === 'pal') s.pal = id; else s.fx = id;
   touchSettings(); applyLook(); updateCoinUi(); WTfx.update(cnt(key(sel))); renderShop();
   $('tab-shop').querySelector('.shopbal b').animate([{ transform: 'scale(1.4)' }, { transform: 'scale(1)' }], { duration: 300 });
-  toast(buy ? `${it.name} desbloqueado` : `${it.name} puesto`);
+  if(buy) celebrate(it, rect); else toast(`${it.name} puesto`);
 });
+$('tab-shop').addEventListener('click', e => { const b = e.target.closest('[data-pack]'); if(b && !b.disabled) openPack(b.getBoundingClientRect()); });
 $('coinBtn').onclick = () => switchTab('shop');
 updateCoinUi(); dailyBonus(); WTfx.update(cnt(key(sel)));

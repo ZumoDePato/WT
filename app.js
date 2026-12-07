@@ -259,6 +259,7 @@ function bump(delta, silent){
   }
   save(); renderTracker();
   if(delta > 0 && window.WTfx) WTfx.burst();
+  if(delta > 0 && !silent && window.plusFx) plusFx();
   const b = $('bigNum'); b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop');
   if(navigator.vibrate) navigator.vibrate(delta>0 ? 15 : 8);
   if(!silent) toast(delta > 0 ? `+1 · ${n} ${plural(n)}` : `−1 · ${n} ${plural(n)}`, 'Deshacer', () => { sel = parse(k); bump(-delta, true); });
@@ -964,11 +965,13 @@ function applyLook(){
 }
 const tabSub = () => ({ tracker: W().sub, buys: 'Lo que te gastas', stats: 'Cómo vas', dealers: S.settings.discreet ? 'Tus contactos' : 'Tus dealers, puntuados', shop: 'Papelas, temas y ceniza' })[tab];
 function switchTab(t){
-  tab = t;
+  const prev = tab; tab = t;
   document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x.dataset.tab === t));
   ['tracker','buys','stats','dealers','shop'].forEach(x => $('tab-'+x).classList.toggle('hidden', x !== t));
   $('hdrSub').textContent = tabSub();
   renderAll(); window.scrollTo({top:0});
+  if(prev !== t){ const el = $('tab-'+t), o = ['tracker','buys','stats','dealers','shop'];
+    el.style.setProperty('--dx', (o.indexOf(t) > o.indexOf(prev) ? 22 : -22) + 'px'); el.classList.remove('tin'); void el.offsetWidth; el.classList.add('tin'); }
   if(window.WTfx) WTfx.kick();
 }
 $('tabs').onclick = e => { const b = e.target.closest('[data-tab]'); if(b) switchTab(b.dataset.tab); };

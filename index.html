@@ -316,6 +316,58 @@ nav.tabs svg{width:22px;height:22px}
 .pad .ghost{background:none;box-shadow:none;font-size:15px;color:var(--muted)}
 .pad svg{width:30px;height:30px}
 
+
+/* ---- transiciones y compras ---- */
+@keyframes tin{from{opacity:0;transform:translateX(var(--dx,0))}}
+@keyframes tin2{from{opacity:0;transform:translateY(16px) scale(.97)}}
+.tin>*{animation:tin2 .42s cubic-bezier(.2,.8,.3,1) backwards}
+.tin>*:nth-child(2){animation-delay:.05s}.tin>*:nth-child(3){animation-delay:.1s}.tin>*:nth-child(4){animation-delay:.15s}.tin>*:nth-child(5){animation-delay:.2s}.tin>*:nth-child(n+6){animation-delay:.25s}
+#tabs button.on svg{animation:cbump .45s cubic-bezier(.3,1.6,.5,1)}
+@keyframes vfade{from{opacity:0}}
+.veil.show{animation:vfade .2s ease}
+.dlg{animation:dpop .28s cubic-bezier(.3,1.5,.5,1)}
+@keyframes dpop{from{transform:scale(.88);opacity:0}}
+.plusfx{position:fixed;z-index:12;pointer-events:none;font-weight:800;font-size:26px;color:var(--g1);display:flex;align-items:center;gap:2px;text-shadow:0 2px 0 var(--card)}
+.plusfx svg{width:30px;height:30px}
+.ringfx{position:fixed;z-index:11;pointer-events:none;border-radius:50%;border:4px solid var(--leaf)}
+.fxov{position:fixed;inset:0;z-index:30;background:rgba(8,26,10,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;animation:vfade .25s ease;overflow:hidden;text-align:center;color:#fff}
+.fxov.out{opacity:0;transition:opacity .3s}
+.fxov h3{margin:0;font-size:30px;line-height:1.1;text-shadow:0 3px 14px rgba(0,0,0,.4)}
+.fxov p{margin:0;font-size:17px;opacity:.9}
+.fxov .tap{font-size:14px;opacity:0;animation:vfade .4s 1.6s both reverse;animation-direction:normal;animation-fill-mode:both}
+.lrain{position:absolute;top:-50px;pointer-events:none;animation:lrain var(--d) cubic-bezier(.3,.2,.6,1) var(--dl) both}
+.lrain svg{width:var(--s);height:var(--s);animation:lspin var(--sp) linear infinite}
+@keyframes lrain{from{transform:translate(0,0)}to{transform:translate(var(--dr),115vh)}}
+@keyframes lspin{to{transform:rotate(360deg)}}
+.unl{display:flex;border-radius:26px;overflow:hidden;box-shadow:0 0 0 5px rgba(255,255,255,.9),0 18px 50px rgba(0,0,0,.45);animation:unl .9s cubic-bezier(.3,1.6,.5,1) both}
+.unl i{width:46px;height:120px;display:block}
+@keyframes unl{from{transform:scale(.2) rotate(-25deg);opacity:0}60%{transform:scale(1.15) rotate(4deg)}}
+.glow{position:absolute;width:420px;height:420px;border-radius:50%;background:radial-gradient(circle,rgba(255,235,140,.5),transparent 65%);animation:glw 3s ease-in-out infinite alternate;pointer-events:none}
+@keyframes glw{from{transform:scale(.8);opacity:.5}to{transform:scale(1.15);opacity:1}}
+.flycoin{position:fixed;left:0;top:0;z-index:40;pointer-events:none;width:34px;height:27px}
+.flycoin img{width:100%;height:100%;display:block;filter:drop-shadow(0 3px 4px rgba(0,0,0,.3))}
+/* colección */
+.colhead{display:flex;align-items:baseline;justify-content:space-between}.colhead span{color:var(--muted);font-weight:700}
+.cgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:8px 0 14px}
+.ccard{position:relative;border-radius:18px;padding:10px 6px 8px;background:linear-gradient(160deg,hsl(var(--h) 55% 92%),hsl(var(--h) 45% 80%));box-shadow:inset 0 0 0 2px hsl(var(--h) 40% 62%);text-align:center;color:#23401f;overflow:hidden;aspect-ratio:3/4;display:flex;flex-direction:column;align-items:center;justify-content:space-between}
+.ccard .cleaf{width:62%;flex:1;display:grid;place-items:center}.ccard .cleaf svg{width:100%;height:100%;filter:drop-shadow(0 4px 4px rgba(0,0,0,.22))}
+.ccard b{font-size:12.5px;line-height:1.1}.ccard small{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;opacity:.7;color:inherit}
+.ccard.r-r{box-shadow:inset 0 0 0 3px #4a8fe0,0 0 14px rgba(74,143,224,.35)}
+.ccard.r-l{box-shadow:inset 0 0 0 3px #f2c230,0 0 18px rgba(242,194,48,.55)}
+.ccard.r-l::after{content:"";position:absolute;inset:-40%;background:conic-gradient(from 0deg,transparent 0 70%,rgba(255,255,255,.65) 78%,transparent 86%);animation:lspin 3.2s linear infinite;pointer-events:none;mix-blend-mode:soft-light}
+.ccard.lock{background:var(--mint);box-shadow:inset 0 0 0 2px var(--mint);color:var(--muted);justify-content:center;font-size:34px;font-weight:800;opacity:.75}
+.packbtn{width:100%;height:54px;border-radius:99px;background:#F2C230;color:#4a3600;font-weight:800;font-size:17px;display:flex;align-items:center;justify-content:center;gap:8px}
+.packbtn:disabled{opacity:.45}
+.packbtn .coin{width:28px;height:22px}
+.pack{width:170px;height:230px;border-radius:22px;background:linear-gradient(155deg,#5fbf4a,#1f6b2a);box-shadow:inset 0 0 0 4px rgba(255,255,255,.55),0 20px 50px rgba(0,0,0,.5);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font-weight:800;font-size:26px;position:relative;animation:pshake .9s ease-in-out both}
+.pack svg{width:90px;height:90px}
+.pack::before{content:"";position:absolute;left:10px;right:10px;top:-8px;height:16px;border-radius:6px;background:repeating-linear-gradient(90deg,#d9f2c8 0 8px,#9fd37f 8px 16px)}
+@keyframes pshake{0%{transform:scale(.3) rotate(-10deg);opacity:0}25%{transform:scale(1) rotate(0);opacity:1}40%{transform:rotate(-7deg)}55%{transform:rotate(7deg) scale(1.04)}70%{transform:rotate(-9deg) scale(1.08)}85%{transform:rotate(9deg) scale(1.12)}100%{transform:scale(1.18)}}
+.pack.go{animation:pgo .35s ease-in forwards}@keyframes pgo{to{transform:scale(1.8);opacity:0;filter:brightness(3)}}
+.revc{width:210px;animation:rev .9s cubic-bezier(.3,1.5,.5,1) both}
+.revc .ccard{aspect-ratio:3/4;padding:16px 10px 12px}.revc .ccard b{font-size:20px}.revc .ccard small{font-size:13px}
+@keyframes rev{from{transform:rotateY(180deg) scale(.4);opacity:0}}
+.revc{perspective:700px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
