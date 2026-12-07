@@ -44,7 +44,8 @@ const rand = n => crypto.getRandomValues(new Uint8Array(n));
 /* ---------- datos ---------- */
 function defSettings(){
   return { dayCap:3, weekCap:12, moneyCap:60, useNick:true, hideMoney:false, discreet:false, theme:'light', themeChosen:false,
-           gPerJoint:0.33, stockFrom:'', reduce:{on:false, from:3, target:1, start:''} };
+           gPerJoint:0.33, stockFrom:'', reduce:{on:false, from:3, target:1, start:''},
+           coins:0, owned:[], pal:'mint', fx:'ceniza', plants:true, ash:true, bonusDay:'' };
 }
 function def(){ return { v:2, counts:{}, countsU:{}, log:[], buys:[], dealers:[], del:{}, settings:defSettings(), settingsU:0, updatedAt:0 }; }
 
@@ -78,6 +79,9 @@ function sanitize(d){
     discreet: !!s.discreet, themeChosen: !!s.themeChosen,
     theme: !s.themeChosen ? 'light' : ['auto','light','dark'].includes(s.theme) ? s.theme : 'light',
     gPerJoint: clamp(num(s.gPerJoint)||ds.gPerJoint,0.05,5), stockFrom: DAY_RE.test(s.stockFrom) ? s.stockFrom : '',
+    coins: clamp(Math.round(num(s.coins)),0,99999), owned: Array.isArray(s.owned) ? [...new Set(s.owned.map(x => String(x)).filter(x => /^[a-z]{2,12}$/.test(x)))].slice(0,40) : [],
+    pal: /^[a-z]{2,12}$/.test(s.pal) ? s.pal : 'mint', fx: /^[a-z]{2,12}$/.test(s.fx) ? s.fx : 'ceniza', plants: s.plants !== false, ash: s.ash !== false,
+    bonusDay: DAY_RE.test(s.bonusDay) ? s.bonusDay : '',
     reduce: { on: !!(s.reduce && s.reduce.on), from: clamp(Math.round(num(s.reduce?.from))||3,1,50),
               target: clamp(Math.round(num(s.reduce?.target))||1,0,50), start: DAY_RE.test(s.reduce?.start) ? s.reduce.start : '' }
   };
@@ -200,6 +204,7 @@ function renderTracker(){
   const r = S.settings.reduce;
   if(r.on && isToday && cap > r.target) sub += ` · el lunes baja a ${Math.max(r.target, cap-1)}`;
   $('bigSub').textContent = sub;
+  if(window.WTfx) WTfx.update(n);
 
   const ws = weekStart, wck = weekCapFor(key(ws));
   let wt = 0, wh = '';
@@ -253,6 +258,7 @@ function bump(delta, silent){
     for(let i = S.log.length-1; i >= 0; i--) if(key(new Date(S.log[i])) === k){ S.log.splice(i,1); break; }
   }
   save(); renderTracker();
+  if(delta > 0 && window.WTfx) WTfx.burst();
   const b = $('bigNum'); b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop');
   if(navigator.vibrate) navigator.vibrate(delta>0 ? 15 : 8);
   if(!silent) toast(delta > 0 ? `+1 · ${n} ${plural(n)}` : `−1 · ${n} ${plural(n)}`, 'Deshacer', () => { sel = parse(k); bump(-delta, true); });
@@ -671,7 +677,38 @@ function showLock(mode){
   buildPad(); drawDots(); $('lock').classList.remove('hidden');
   if(mode === 'set1' || mode === 'set2'){ if(!$('pinCancel')){ const c = document.createElement('button'); c.id = 'pinCancel'; c.className = 'wbtn no-b'; c.style.maxWidth = '260px'; c.textContent = 'Cancelar'; c.onclick = hideLock; $('lock').appendChild(c); } }
   else { const c = $('pinCancel'); c && c.remove(); }
+  if(mode === 'unlock' && !$('pinForgot')){ const f = document.createElement('button'); f.id = 'pinForgot'; f.className = 'recover'; f.style.margin = '6px auto 0'; f.textContent = '¿Has olvidado el PIN?'; f.onclick = forgotPin; $('lock').appendChild(f); }
+  if(mode !== 'unlock'){ const f = $('pinForgot'); f && f.remove(); }
   if(mode === 'unlock' && SEC.waId) setTimeout(waUnlock, 300);
+}
+function forgotPin(){
+  const logged = !!(SES && SES.email), box = document.createElement('div'); box.id = 'forgotBox';
+  box.style.cssText = 'position:fixed;inset:0;z-index:40;background:var(--bg);display:flex;flex-direction:column;justify-content:center;gap:12px;padding:28px;max-width:480px;margin:0 auto';
+  box.innerHTML = `<h2 style="margin:0">PIN olvidado</h2>` + (logged
+    ? `<p class="muted" style="margin:0">Pon la contraseña de tu cuenta (${esc(SES.email)}) y te quito el PIN sin borrar nada. Luego pones uno nuevo en ajustes.</p>
+       <div class="f"><label for="fpPass">Contraseña</label><input id="fpPass" type="password" autocomplete="current-password"></div>
+       <div class="err hidden" id="fpErr"></div>
+       <div class="btns"><button class="no-b" id="fpBack">Volver</button><button class="ok-b" id="fpGo">Quitar PIN</button></div>`
+    : `<p class="muted" style="margin:0">No tienes cuenta, así que no hay forma de comprobar que eres tú. Lo único que se puede hacer es borrar los datos de este móvil y empezar de cero.</p>
+       <div class="btns"><button class="no-b" id="fpBack">Volver</button><button class="del-b" id="fpWipe">Borrar todo</button></div>`)
+    + `<p class="muted" style="margin:6px 0 0;font-size:14px">Consejo: crea una cuenta en ajustes para poder recuperar el acceso y los datos siempre.</p>`;
+  document.body.appendChild(box);
+  const close = () => box.remove(); $('fpBack').onclick = close;
+  if(logged){
+    const err = m => { $('fpErr').textContent = m; $('fpErr').classList.remove('hidden'); };
+    $('fpGo').onclick = async () => {
+      const pw = $('fpPass').value; if(!pw) return err('Pon la contraseña');
+      if(!navigator.onLine) return err('Necesitas conexión para comprobarla');
+      const go = $('fpGo'); go.disabled = true;
+      try{ await authCall('signInWithPassword', { email: SES.email, password: pw, returnSecureToken: true }); }
+      catch(e){ go.disabled = false; return err(e.message || 'No se ha podido comprobar'); }
+      SEC = { ...SEC }; delete SEC.pinHash; delete SEC.pinSalt; delete SEC.waId; writeJSON(LS_SEC, SEC);
+      close(); hideLock(); applyLook(); toast('PIN quitado · pon uno nuevo en ajustes');
+    };
+  } else {
+    let t = 0; const w = $('fpWipe'); let armed = false;
+    w.onclick = () => { if(!armed){ armed = true; w.textContent = 'Seguro, borrar todo'; setTimeout(() => { armed = false; w.textContent = 'Borrar todo'; }, 4000); return; } close(); panic(); hideLock(); };
+  }
 }
 function hideLock(){ $('lock').classList.add('hidden'); lockMode = null; const c = $('pinCancel'); c && c.remove(); }
 function drawDots(){ [...$('pinDots').children].forEach((d,i) => d.classList.toggle('on', i < pinBuf.length)); }
@@ -923,6 +960,7 @@ function applyLook(){
   document.title = s.discreet ? 'WT' : 'WT · Simple Weed Tracker';
   document.querySelectorAll('[data-w]').forEach(el => el.textContent = W()[el.dataset.w]);
   $('lockNow').classList.toggle('hidden', !SEC.pinHash);
+  if(window.WTfx) WTfx.look();
 }
 const tabSub = () => ({ tracker: W().sub, buys: 'Lo que te gastas', stats: 'Cómo vas', dealers: S.settings.discreet ? 'Tus contactos' : 'Tus dealers, puntuados' })[tab];
 function switchTab(t){

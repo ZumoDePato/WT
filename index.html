@@ -28,6 +28,42 @@
   --paper:#132114; --warnbg:#4A3E12; --overbg:#4C1F19; --muted:#9DB592; --text:#E3F2D9;
   --hero:linear-gradient(180deg,#1C2E1D,#162517);
 }
+
+/* plantitas, ceniza y shop */
+.hbtn~.hbtn,.hbtn.coinbtn~.hbtn{margin-left:0}
+.hbtn.coinbtn{margin-left:auto}
+.hbtn.coinbtn{display:inline-flex;align-items:center;white-space:nowrap;width:auto;padding:0 12px 0 5px;gap:5px;border-radius:99px;font-size:17px;font-weight:700;color:var(--g1)}
+.coinbtn.bump{animation:cbump .4s cubic-bezier(.3,1.6,.5,1)}
+@keyframes cbump{40%{transform:scale(1.18)}}
+.coin{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:50%;flex:none;background:radial-gradient(circle at 35% 30%,#fff6c2,#f0c93a 60%,#c99a12);box-shadow:inset 0 0 0 2px rgba(150,105,0,.35),0 2px 4px rgba(120,80,0,.25)}
+.coin img{width:24px;height:24px;object-fit:contain;pointer-events:none}
+.coin.sm{width:22px;height:22px;margin-right:6px}.coin.sm img{width:15px;height:15px}
+.coinpop{position:fixed;z-index:6;width:48px;height:48px;padding:0;border-radius:50%;animation:cpop .5s cubic-bezier(.3,1.7,.5,1),cfloat 3s ease-in-out .5s infinite}
+.coinpop.l{left:6px}.coinpop.r{right:6px}
+.coinpop .coin{width:48px;height:48px;box-shadow:inset 0 0 0 3px rgba(150,105,0,.35),0 6px 14px rgba(120,80,0,.3)}
+.coinpop .coin img{width:34px;height:34px}
+.coinpop.out{opacity:0;transition:opacity .4s}
+@keyframes cpop{from{transform:scale(0) rotate(-40deg)}}
+@keyframes cfloat{50%{translate:0 -8px}}
+.hero{position:relative;overflow:hidden}
+.hero>*:not(#ash){position:relative;z-index:1}
+#ash{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:0}
+.shopbal{display:flex;align-items:center;gap:10px;margin:0 6px 4px;font-size:26px}
+.shoprow{display:flex;align-items:center;gap:12px;padding:10px 6px;border-radius:20px}
+.shoprow .st{flex:1;display:flex;flex-direction:column}.shoprow small{color:var(--muted);font-size:13px}
+.swatch{display:flex;flex:none}.swatch i{width:20px;height:38px;display:block}
+.swatch{border-radius:12px;overflow:hidden;box-shadow:0 0 0 2px var(--mint)}
+.shopb{padding:10px 16px;border-radius:99px;background:var(--mint);font-weight:700;font-size:15px;display:inline-flex;align-items:center;min-width:84px;justify-content:center}
+.shopb.buy{background:#F2C230;color:#4a3600}.shopb.on{background:transparent;color:var(--muted);box-shadow:inset 0 0 0 2px var(--mint)}
+.shopb:disabled{opacity:.45}.shopb.on:disabled{opacity:1}
+html[data-pal="purple"]{--bg:#F0E9F7;--g1:#6B3FA0;--g2:#3F2166;--leaf:#A678D8;--mint:#E0D2F0;--mint2:#D2BFE8;--muted:#7A6492;--text:#3F2166;--hero:linear-gradient(180deg,#fff,#F7F1FC)}
+html[data-pal="purple"][data-theme="dark"]{--bg:#17101F;--card:#231833;--g1:#A678D8;--g2:#1E1030;--mint:#33244A;--mint2:#2A1D3D;--paper:#1C1329;--muted:#B7A3CF;--text:#EBDDFA;--hero:linear-gradient(180deg,#2C1F40,#21162F)}
+html[data-pal="sunset"]{--bg:#FBEBDD;--g1:#D2601F;--g2:#7A2E0B;--leaf:#F59A4D;--mint:#F7D8BC;--mint2:#F0C8A3;--muted:#A06A47;--text:#7A2E0B;--hero:linear-gradient(180deg,#fff,#FFF6EC)}
+html[data-pal="sunset"][data-theme="dark"]{--bg:#1F130C;--card:#2F1D12;--g1:#F08A3E;--g2:#2A1306;--mint:#4A2D1A;--mint2:#3B2415;--paper:#26170E;--muted:#D1A887;--text:#FBE4D0;--hero:linear-gradient(180deg,#3A2417,#2C1A10)}
+html[data-pal="ocean"]{--bg:#E1EFF8;--g1:#1F6FA8;--g2:#0F3F66;--leaf:#5BB0E0;--mint:#C5DFF0;--mint2:#B3D3E8;--muted:#56829E;--text:#0F3F66;--hero:linear-gradient(180deg,#fff,#EFF7FC)}
+html[data-pal="ocean"][data-theme="dark"]{--bg:#0C1620;--card:#142636;--g1:#4DA6DF;--g2:#0A1E30;--mint:#1D3A52;--mint2:#173047;--paper:#101F2D;--muted:#8FB3CC;--text:#D9EDFA;--hero:linear-gradient(180deg,#1B3348,#142738)}
+html[data-pal="gold"]{--bg:#F8F0D8;--g1:#B07D0C;--g2:#5E4204;--leaf:#E2B33A;--mint:#F0E2B0;--mint2:#E8D595;--muted:#8F7633;--text:#5E4204;--hero:linear-gradient(180deg,#fff,#FFFAEA)}
+html[data-pal="gold"][data-theme="dark"]{--bg:#1A1507;--card:#2A210C;--g1:#E6B93C;--g2:#231A04;--mint:#463818;--mint2:#382C12;--paper:#221A09;--muted:#C9B26B;--text:#FBEFC8;--hero:linear-gradient(180deg,#34290F,#2A210C)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{touch-action:manipulation;-webkit-text-size-adjust:100%}
 html,body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font)}
@@ -45,7 +81,7 @@ button:disabled{opacity:.35;cursor:default}
 
 /* header */
 header{display:flex;align-items:center;gap:12px;padding:6px 2px 14px}
-header h1{margin:0;font-size:23px;font-weight:700;line-height:1.05}
+header h1{margin:0;font-size:21px;font-weight:700;line-height:1.05}
 header h1 small{display:block;font-size:13px;font-weight:500;color:var(--muted);margin-top:4px}
 .hbtn{margin-left:auto;width:46px;height:46px;border-radius:50%;background:var(--card);font-size:21px;box-shadow:0 3px 0 var(--mint);display:grid;place-items:center;flex:none}
 .hbtn+.hbtn{margin-left:8px}
@@ -334,12 +370,14 @@ nav.tabs svg{width:22px;height:22px}
       <div class="neutral hidden" id="logoNeutral">WT</div>
     </div>
     <h1><span id="appName">Simple Weed Tracker</span><small id="hdrSub">Lleva la cuenta, sin rayarte</small><span class="offline hidden" id="offlineTag">Sin conexión · se guarda en el móvil</span></h1>
+    <button class="hbtn coinbtn" id="coinBtn" aria-label="CBD shop · plantitas"><span class="coin"><img src="img/leaf-rate.webp" alt=""></span><b id="coinN">0</b></button>
     <button class="hbtn" id="lockNow" aria-label="Bloquear"><svg><use href="#i-lock"/></svg></button>
     <button class="hbtn" id="gear" aria-label="Ajustes"><svg><use href="#i-gear"/></svg></button>
   </header>
 
   <main id="tab-tracker">
     <section class="card hero">
+      <canvas id="ash" aria-hidden="true"></canvas>
       <div class="row between">
         <button class="nav" id="dPrev" aria-label="Día anterior"><svg><use href="#i-left"/></svg></button>
         <div class="dayname" id="dayName"></div>
@@ -410,5 +448,6 @@ nav.tabs svg{width:22px;height:22px}
 <div class="veil" id="dlgVeil"><div class="dlg" id="dlg" role="alertdialog" aria-modal="true"></div></div>
 
 <script src="app.js"></script>
+<script src="shop.js"></script>
 </body>
 </html>

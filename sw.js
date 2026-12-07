@@ -1,6 +1,6 @@
 // WT · funciona sin conexión. Sube VERSION en cada cambio.
-const VERSION = 'wt-v12';
-const SHELL = ['./', 'index.html', 'app.js', 'manifest.webmanifest',
+const VERSION = 'wt-v13';
+const SHELL = ['./', 'index.html', 'app.js', 'shop.js', 'manifest.webmanifest',
   'img/joint.webp', 'img/joint-lit.webp', 'img/joint-off.webp', 'img/joint-stub.webp', 'img/leaf-rate.webp', 'img/logo-badge.png', 'img/logo-leaf3d.webp',
   'img/icon-192.png', 'img/icon-512.png', 'img/apple-touch-icon.png'];
 
