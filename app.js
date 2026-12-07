@@ -962,11 +962,11 @@ function applyLook(){
   $('lockNow').classList.toggle('hidden', !SEC.pinHash);
   if(window.WTfx) WTfx.look();
 }
-const tabSub = () => ({ tracker: W().sub, buys: 'Lo que te gastas', stats: 'Cómo vas', dealers: S.settings.discreet ? 'Tus contactos' : 'Tus dealers, puntuados' })[tab];
+const tabSub = () => ({ tracker: W().sub, buys: 'Lo que te gastas', stats: 'Cómo vas', dealers: S.settings.discreet ? 'Tus contactos' : 'Tus dealers, puntuados', shop: 'Papelas, temas y ceniza' })[tab];
 function switchTab(t){
   tab = t;
   document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x.dataset.tab === t));
-  ['tracker','buys','stats','dealers'].forEach(x => $('tab-'+x).classList.toggle('hidden', x !== t));
+  ['tracker','buys','stats','dealers','shop'].forEach(x => $('tab-'+x).classList.toggle('hidden', x !== t));
   $('hdrSub').textContent = tabSub();
   renderAll(); window.scrollTo({top:0});
 }
@@ -986,6 +986,7 @@ function renderAll(){
   if(tab === 'buys') renderBuys();
   if(tab === 'stats') renderStats();
   if(tab === 'dealers') renderDealers();
+  if(tab === 'shop' && window.renderShop) renderShop();
 }
 
 /* ---------- pantalla de inicio ---------- */

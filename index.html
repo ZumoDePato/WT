@@ -32,23 +32,23 @@
 /* plantitas, ceniza y shop */
 .hbtn~.hbtn,.hbtn.coinbtn~.hbtn{margin-left:0}
 .hbtn.coinbtn{margin-left:auto}
-.hbtn.coinbtn{display:inline-flex;align-items:center;white-space:nowrap;width:auto;padding:0 12px 0 5px;gap:5px;border-radius:99px;font-size:17px;font-weight:700;color:var(--g1)}
+.hbtn.coinbtn{display:inline-flex;align-items:center;white-space:nowrap;width:auto;padding:0 13px 0 8px;gap:6px;border-radius:99px;font-size:17px;font-weight:700;color:var(--g1)}
 .coinbtn.bump{animation:cbump .4s cubic-bezier(.3,1.6,.5,1)}
 @keyframes cbump{40%{transform:scale(1.18)}}
-.coin{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:50%;flex:none;background:radial-gradient(circle at 35% 30%,#fff6c2,#f0c93a 60%,#c99a12);box-shadow:inset 0 0 0 2px rgba(150,105,0,.35),0 2px 4px rgba(120,80,0,.25)}
-.coin img{width:24px;height:24px;object-fit:contain;pointer-events:none}
-.coin.sm{width:22px;height:22px;margin-right:6px}.coin.sm img{width:15px;height:15px}
-.coinpop{position:fixed;z-index:6;width:48px;height:48px;padding:0;border-radius:50%;animation:cpop .5s cubic-bezier(.3,1.7,.5,1),cfloat 3s ease-in-out .5s infinite}
+.coin{display:inline-grid;place-items:center;width:40px;height:28px;flex:none;filter:drop-shadow(0 2px 2px rgba(90,68,16,.3))}
+.coin img{width:100%;height:auto;object-fit:contain;pointer-events:none}
+.coin.sm{width:30px;height:20px;margin-right:6px}
+.coin.big{width:76px;height:52px}
+.coinpop{position:fixed;z-index:6;width:62px;height:42px;padding:0;animation:cpop .5s cubic-bezier(.3,1.7,.5,1),cfloat 3s ease-in-out .5s infinite}
 .coinpop.l{left:6px}.coinpop.r{right:6px}
-.coinpop .coin{width:48px;height:48px;box-shadow:inset 0 0 0 3px rgba(150,105,0,.35),0 6px 14px rgba(120,80,0,.3)}
-.coinpop .coin img{width:34px;height:34px}
+.coinpop .coin{width:62px;height:42px;filter:drop-shadow(0 6px 8px rgba(90,68,16,.35))}
 .coinpop.out{opacity:0;transition:opacity .4s}
 @keyframes cpop{from{transform:scale(0) rotate(-40deg)}}
 @keyframes cfloat{50%{translate:0 -8px}}
 .hero{position:relative;overflow:hidden}
 .hero>*:not(#ash){position:relative;z-index:1}
 #ash{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:0}
-.shopbal{display:flex;align-items:center;gap:10px;margin:0 6px 4px;font-size:26px}
+.shopbal{display:flex;align-items:center;gap:14px;font-size:34px;font-weight:700;color:var(--g1)}.shopbal small{display:block;font-size:14px;font-weight:500}
 .shoprow{display:flex;align-items:center;gap:12px;padding:10px 6px;border-radius:20px}
 .shoprow .st{flex:1;display:flex;flex-direction:column}.shoprow small{color:var(--muted);font-size:13px}
 .swatch{display:flex;flex:none}.swatch i{width:20px;height:38px;display:block}
@@ -81,7 +81,7 @@ button:disabled{opacity:.35;cursor:default}
 
 /* header */
 header{display:flex;align-items:center;gap:12px;padding:6px 2px 14px}
-header h1{margin:0;font-size:21px;font-weight:700;line-height:1.05}
+header h1{margin:0;font-size:19px;font-weight:700;line-height:1.05}
 header h1 small{display:block;font-size:13px;font-weight:500;color:var(--muted);margin-top:4px}
 .hbtn{margin-left:auto;width:46px;height:46px;border-radius:50%;background:var(--card);font-size:21px;box-shadow:0 3px 0 var(--mint);display:grid;place-items:center;flex:none}
 .hbtn+.hbtn{margin-left:8px}
@@ -228,7 +228,7 @@ img.joint{pointer-events:none;-webkit-user-drag:none}
 
 /* tabs */
 nav.tabs{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));display:flex;gap:4px;background:#1B4D1E;padding:6px;border-radius:99px;box-shadow:0 8px 24px rgba(27,77,30,.25);z-index:5;width:max-content;max-width:calc(100% - 20px)}
-nav.tabs button{padding:10px 13px;border-radius:99px;color:#CFE8BF;font-size:14px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:68px}
+nav.tabs button{white-space:nowrap;padding:9px 8px;border-radius:99px;color:#CFE8BF;font-size:13px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:56px}
 nav.tabs button.on{background:var(--leaf);color:#1B4D1E}
 nav.tabs svg{width:22px;height:22px}
 
@@ -370,7 +370,7 @@ nav.tabs svg{width:22px;height:22px}
       <div class="neutral hidden" id="logoNeutral">WT</div>
     </div>
     <h1><span id="appName">Simple Weed Tracker</span><small id="hdrSub">Lleva la cuenta, sin rayarte</small><span class="offline hidden" id="offlineTag">Sin conexión · se guarda en el móvil</span></h1>
-    <button class="hbtn coinbtn" id="coinBtn" aria-label="CBD shop · plantitas"><span class="coin"><img src="img/leaf-rate.webp" alt=""></span><b id="coinN">0</b></button>
+    <button class="hbtn coinbtn" id="coinBtn" aria-label="CBD shop · papelas"><span class="coin"><img src="img/papela.webp" alt=""></span><b id="coinN">0</b></button>
     <button class="hbtn" id="lockNow" aria-label="Bloquear"><svg><use href="#i-lock"/></svg></button>
     <button class="hbtn" id="gear" aria-label="Ajustes"><svg><use href="#i-gear"/></svg></button>
   </header>
@@ -430,6 +430,8 @@ nav.tabs svg{width:22px;height:22px}
 
   <main id="tab-stats" class="hidden"><div id="statsBox"></div></main>
 
+  <main id="tab-shop" class="hidden"></main>
+
   <main id="tab-dealers" class="hidden">
     <button class="add" id="addDealer">+ Nuevo dealer</button>
     <div id="dealerList"></div>
@@ -441,6 +443,7 @@ nav.tabs svg{width:22px;height:22px}
   <button data-tab="buys"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M15 8.5a4 4 0 1 0 0 7M7 11h6M7 13.5h6"/></svg><span data-w="tBuys">Pillado</span></button>
   <button data-tab="stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 20V11M12 20V5M19 20v-7"/></svg><span>Stats</span></button>
   <button data-tab="dealers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/></svg><span data-w="tDealers">Dealers</span></button>
+  <button data-tab="shop" id="shopTabBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l-1.2 11a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8z"/><path d="M9 8V7a3 3 0 0 1 6 0v1"/></svg><span>CBD shop</span></button>
 </nav>
 
 <div class="toast" id="toast" role="status"><span id="toastTxt"></span><button id="toastBtn"></button></div>

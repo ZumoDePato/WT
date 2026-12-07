@@ -1,4 +1,4 @@
-/* Ceniza, plantitas (monedas) y CBD shop */
+/* Ceniza, papelas (monedas) y CBD shop */
 'use strict';
 const PALS = [
   { id:'mint',   name:'Menta',        price:0,  sw:['#2F7D32','#7CC24A','#E9F4DF'] },
@@ -19,6 +19,7 @@ const isOwned = (list, id) => list[0].id === id || (S.settings.owned || []).incl
 window.WTfx = (() => {
   const cv = $('ash'), cx = cv.getContext('2d');
   const COL = 4, reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let moundX = 0, trickleUntil = 0, tipP = null;
   let W = 0, HH = 0, dpr = 1, cols = 0, H = new Float32Array(0), T = new Float32Array(0), parts = [], raf = 0, last = 0, nowCount = 0, spawnAcc = 0;
   const enabled = () => S.settings.ash !== false && !S.settings.discreet;
   const dark = () => document.documentElement.dataset.theme === 'dark';
@@ -27,7 +28,7 @@ window.WTfx = (() => {
   function setTarget(){
     const th = tgtH(nowCount);
     for(let i = 0; i < cols; i++){
-      const u = (i * COL - W / 2) / (W * .5), base = Math.exp(-u * u * 2.6), jag = .88 + .12 * Math.sin(i * 1.9) * Math.cos(i * .7);
+      const u = (i * COL - (moundX || W / 2)) / (W * .5), base = Math.exp(-u * u * 2.6), jag = .88 + .12 * Math.sin(i * 1.9) * Math.cos(i * .7);
       T[i] = th ? th * (.1 + .9 * base) * jag : 0;
     }
   }
@@ -40,13 +41,21 @@ window.WTfx = (() => {
     setTarget(); if(reduce) H.set(T); kick();
   }
   const fxId = () => S.settings.fx || 'ceniza';
-  function spawn(n, pileTop){
-    const f = fxId();
+  function tip(){
+    const im = document.querySelector('#pile img.jl'); if(!im) return null;
+    const r = im.getBoundingClientRect(), hr = cv.parentElement.getBoundingClientRect(); if(!r.width) return null;
+    const h = r.width * 260 / 244;
+    return { x: r.left - hr.left + r.width * .83, y: r.bottom - hr.top - h * (1 - .575) };
+  }
+  function spawn(n, pileTop, chunky){
+    const f = fxId(), tp = tipP;
     for(let i = 0; i < n; i++){
-      let x = W * (.3 + Math.random() * .4);
-      for(let k = 0; k < 8; k++){ const c = Math.floor(Math.random() * cols); if(T[c] > H[c] + .5){ x = c * COL; break; } }
-      const p = { x, y: pileTop + Math.random() * 24, vx: (Math.random() - .5) * 6, vy: 30 + Math.random() * 40,
-        s: .9 + Math.random() * 1.8, a: .28 + Math.random() * .3, ph: Math.random() * 6.28, r: Math.random() * 6.28, vr: (Math.random() - .5) * 6 };
+      let tx = W * (.3 + Math.random() * .4);
+      for(let k = 0; k < 8; k++){ const c = Math.floor(Math.random() * cols); if(T[c] > H[c] + .5){ tx = c * COL; break; } }
+      const x0 = tp ? tp.x + (Math.random() - .5) * 5 : tx, y0 = tp ? tp.y + Math.random() * 4 : pileTop + Math.random() * 24;
+      const fall = Math.max(.5, (HH - y0 - 10) / 105), chunk = Math.random() < (chunky ? .3 : .1);
+      const p = { x: x0, y: y0, vx: Math.max(-60, Math.min(60, (tx - x0) / fall)) + (Math.random() - .5) * 8, vy: 6 + Math.random() * 22,
+        s: chunk ? 2.6 + Math.random() : .9 + Math.random() * 1.7, a: chunk ? .55 : .3 + Math.random() * .3, chunk, ph: Math.random() * 6.28, r: Math.random() * 6.28, vr: (Math.random() - .5) * 6, sw: tp ? 4 : 9, at: 0 };
       if(f === 'purpurina') p.hue = Math.random() * 360;
       if(f === 'brasas') p.heat = Math.random();
       parts.push(p);
@@ -65,13 +74,16 @@ window.WTfx = (() => {
     if(!enabled() || !W){ cx.clearRect(0, 0, cv.width, cv.height); return; }
     const dt = last ? Math.min(.05, (t - last) / 1000) : .016; last = t;
     const def = deficit();
-    if(def > .5){ spawnAcc += dt * 80; const k = Math.floor(spawnAcc); if(k){ spawnAcc -= k; spawn(k, pileTop()); } }
+    tipP = tip();
+    const trickle = Date.now() < trickleUntil;
+    if(def > .5 || trickle){ spawnAcc += dt * (def > .5 ? 80 : 4); const k = Math.floor(spawnAcc); if(k){ spawnAcc -= k; spawn(k, pileTop()); } }
     let eroding = false;
     for(let i = 0; i < cols; i++) if(H[i] > T[i] + .05){ H[i] = Math.max(T[i], H[i] - 16 * dt); eroding = true; }
     for(let i = parts.length - 1; i >= 0; i--){
       const p = parts[i];
-      p.vy += 150 * dt; if(p.vy > 150) p.vy = 150;
-      p.x += (p.vx + Math.sin(t / 420 + p.ph) * 9) * dt; p.y += p.vy * dt; p.r += p.vr * dt;
+      p.vy += 120 * dt; if(p.vy > 135) p.vy = 135;
+      p.x += (p.vx + Math.sin(t / 380 + p.ph) * p.sw) * dt; p.at += dt;
+      if(p.chunk && p.at > .45 + (p.ph % 1) * .3){ p.chunk = false; p.s *= .5; p.a *= .7; for(let q = 0; q < 3; q++) parts.push({ ...p, s: .9 + Math.random(), vx: p.vx + (Math.random() - .5) * 26, vy: p.vy * .6, ph: Math.random() * 6.28, chunk: false }); } p.y += p.vy * dt; p.r += p.vr * dt;
       const ci = Math.max(0, Math.min(cols - 1, Math.round(p.x / COL)));
       if(p.y >= HH - H[ci] - 1){
         if(T[ci] > H[ci]) for(let j = ci - 3; j <= ci + 3; j++){
@@ -82,7 +94,7 @@ window.WTfx = (() => {
       } else if(p.y > HH + 10 || p.x < -10 || p.x > W + 10) parts.splice(i, 1);
     }
     draw(t);
-    if(parts.length || def > .5 || eroding) raf = requestAnimationFrame(loop);
+    if(parts.length || def > .5 || eroding || trickle) raf = requestAnimationFrame(loop);
   }
 
   function draw(t){
@@ -117,17 +129,21 @@ window.WTfx = (() => {
   if(window.ResizeObserver) new ResizeObserver(size).observe(cv.parentElement);
   document.addEventListener('visibilitychange', () => { if(!document.hidden) kick(); });
   return {
-    update(n){ nowCount = n; if(!cols) size(); const th = tgtH(n); cv.classList.toggle('hidden', !enabled()); if(!enabled()) return; setTarget(); if(reduce) H.set(T); kick(); },
-    burst(){ if(enabled() && !reduce && nowCount >= 2){ spawn(16, pileTop()); kick(); } },
+    update(n){ nowCount = n; if(!cols) size(); cv.classList.toggle('hidden', !enabled()); if(!enabled()) return;
+      const tp = tip(); moundX = tp ? W * .5 + (tp.x - W * .5) * .5 : 0; if(n >= 2 && !reduce) trickleUntil = Date.now() + 5000;
+      setTarget(); if(reduce) H.set(T); kick(); },
+    burst(){ if(enabled() && !reduce && nowCount >= 2){ tipP = tip(); spawn(18, pileTop(), true); trickleUntil = Date.now() + 5000; kick(); } },
     look(){ cv.classList.toggle('hidden', !enabled()); kick(); updateCoinUi(); },
     size
   };
 })();
 
-/* ---------- plantitas (monedas) ---------- */
+/* ---------- papelas (monedas) ---------- */
 function updateCoinUi(){
   const on = !S.settings.discreet;
-  $('coinBtn').classList.toggle('hidden', !on);
+  $('coinBtn').classList.toggle('hidden', !on); $('shopTabBtn').classList.toggle('hidden', !on);
+  if(!on && tab === 'shop') switchTab('tracker');
+  if(tab === 'shop' && $('tab-shop').querySelector('.shopbal b')) $('tab-shop').querySelector('.shopbal b').textContent = S.settings.coins || 0;
   $('coinN').textContent = S.settings.coins || 0;
   document.documentElement.dataset.pal = (S.settings.discreet ? 'mint' : (PALS.find(p => p.id === S.settings.pal) ? S.settings.pal : 'mint'));
 }
@@ -144,8 +160,8 @@ function popCoin(){
   if(document.hidden || blocked() || S.settings.discreet || S.settings.plants === false || coinsToday() >= 8 || document.querySelector('.coinpop')) return;
   const left = Math.random() < .5, vh = innerHeight;
   const el = document.createElement('button'); el.className = 'coinpop ' + (left ? 'l' : 'r');
-  el.style.top = Math.round(vh * (.28 + Math.random() * .42)) + 'px'; el.setAttribute('aria-label', 'Recoger plantita');
-  el.innerHTML = '<span class="coin"><img src="img/leaf-rate.webp" alt="" draggable="false"></span>';
+  el.style.top = Math.round(vh * (.28 + Math.random() * .42)) + 'px'; el.setAttribute('aria-label', 'Recoger papela');
+  el.innerHTML = '<span class="coin"><img src="img/papela.webp" alt="" draggable="false"></span>';
   document.body.appendChild(el);
   const kill = setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 400); }, 9000);
   el.onclick = () => {
@@ -165,8 +181,8 @@ function dailyBonus(){
   if(!s.bonusDay){ s.bonusDay = y; touchSettings(); return; }
   if(s.bonusDay >= y) return;
   const c = cnt(y), cap = capFor(y); s.bonusDay = y;
-  if(c === 0){ addCoins(5); toast('+5 plantitas · ayer sin porros'); }
-  else if(c <= cap){ addCoins(2); toast('+2 plantitas · ayer dentro del tope'); }
+  if(c === 0){ addCoins(5); toast('+5 papelas · ayer sin porros'); }
+  else if(c <= cap){ addCoins(2); toast('+2 papelas · ayer dentro del tope'); }
   else touchSettings();
 }
 
@@ -176,33 +192,34 @@ function shopRow(kind, it, list){
   const own = isOwned(list, it.id), cur = (kind === 'pal' ? S.settings.pal : S.settings.fx) === it.id;
   const btn = cur ? '<button class="shopb on" disabled>Puesto</button>'
     : own ? `<button class="shopb" data-eq="${kind}:${it.id}">Poner</button>`
-    : `<button class="shopb buy" data-buy="${kind}:${it.id}" ${(S.settings.coins||0) < it.price ? 'disabled' : ''}><span class="coin sm"><img src="img/leaf-rate.webp" alt=""></span>${it.price}</button>`;
+    : `<button class="shopb buy" data-buy="${kind}:${it.id}" ${(S.settings.coins||0) < it.price ? 'disabled' : ''}><span class="coin sm"><img src="img/papela.webp" alt=""></span>${it.price}</button>`;
   return `<div class="shoprow">${sw3(it.sw)}<div class="st"><b>${it.name}</b>${it.desc ? `<small>${it.desc}</small>` : ''}</div>${btn}</div>`;
 }
-function openShop(){
-  const s = S.settings;
-  openSheet(`
-    <h2>CBD shop</h2>
-    <div class="shopbal"><span class="coin"><img src="img/leaf-rate.webp" alt=""></span><b>${s.coins || 0}</b><span class="muted">plantitas</span></div>
-    <h3>Temas de color</h3>${PALS.map(p => shopRow('pal', p, PALS)).join('')}
-    <h3>Animación de la ceniza</h3>${FXS.map(p => shopRow('fx', p, FXS)).join('')}
-    <h3>Ajustes</h3>
-    ${tg('tPlants','Plantitas que aparecen', s.plants !== false, 'Salen de vez en cuando por los lados; tócalas para recogerlas')}
-    ${tg('tAsh','Ceniza en el panel', s.ash !== false, 'La montañita que se acumula con cada porro')}
-    <p class="muted" style="margin:14px 6px 0;font-size:14px">Cómo ganar plantitas: toca las que van apareciendo, y suma +2 cada día que cierres dentro de tu tope y +5 si no te has fumado ninguno.</p>
-  `);
+function renderShop(){
+  const s = S.settings, box = $('tab-shop');
+  box.innerHTML = `
+    <section class="card shophead">
+      <div class="shopbal"><span class="coin big"><img src="img/papela.webp" alt=""></span><div><b>${s.coins || 0}</b><small class="muted">papelas</small></div></div>
+      <p class="muted" style="margin:10px 0 0;font-size:14px">Las papelas salen de vez en cuando por los lados: tócalas para recogerlas. Además, +2 cada día que cierres dentro de tu tope y +5 si no te has fumado ninguno.</p>
+    </section>
+    <section class="card"><h2>Temas de color</h2>${PALS.map(p => shopRow('pal', p, PALS)).join('')}</section>
+    <section class="card"><h2>Animación de la ceniza</h2>${FXS.map(p => shopRow('fx', p, FXS)).join('')}</section>
+    <section class="card"><h2>Ajustes</h2>
+      ${tg('tPlants','Papelas que aparecen', s.plants !== false, 'Salen por los lados de vez en cuando')}
+      ${tg('tAsh','Ceniza en el panel', s.ash !== false, 'La montañita que se acumula con cada porro')}
+    </section>`;
   bindTg('tPlants', on => { S.settings.plants = on; touchSettings(); });
   bindTg('tAsh', on => { S.settings.ash = on; touchSettings(); WTfx.update(cnt(key(sel))); });
 }
-$('sheet').addEventListener('click', e => {
-  const b = e.target.closest('[data-buy],[data-eq]'); if(!b || !$('sheet').querySelector('.shopbal')) return;
+$('tab-shop').addEventListener('click', e => {
+  const b = e.target.closest('[data-buy],[data-eq]'); if(!b) return;
   const buy = b.dataset.buy, [kind, id] = (buy || b.dataset.eq).split(':'), list = kind === 'pal' ? PALS : FXS, it = list.find(x => x.id === id); if(!it) return;
   const s = S.settings;
   if(buy){ if((s.coins || 0) < it.price) return; s.coins -= it.price; s.owned = [...new Set([...(s.owned || []), id])]; }
   if(kind === 'pal') s.pal = id; else s.fx = id;
-  touchSettings(); applyLook(); updateCoinUi(); WTfx.update(cnt(key(sel))); openShop();
-  $('sheet').querySelector('.shopbal b').animate([{ transform: 'scale(1.4)' }, { transform: 'scale(1)' }], { duration: 300 });
+  touchSettings(); applyLook(); updateCoinUi(); WTfx.update(cnt(key(sel))); renderShop();
+  $('tab-shop').querySelector('.shopbal b').animate([{ transform: 'scale(1.4)' }, { transform: 'scale(1)' }], { duration: 300 });
   toast(buy ? `${it.name} desbloqueado` : `${it.name} puesto`);
 });
-$('coinBtn').onclick = openShop;
+$('coinBtn').onclick = () => switchTab('shop');
 updateCoinUi(); dailyBonus(); WTfx.update(cnt(key(sel)));
