@@ -70,8 +70,10 @@ img.joint{pointer-events:none;-webkit-user-drag:none}
 .round svg{width:34px;height:34px;display:block}
 button:focus{outline:none}
 button:focus-visible{outline:3px solid var(--leaf);outline-offset:3px}
-.minus{background:var(--bg);color:var(--g2)}
+.minus{background:var(--bg);color:var(--g2);box-shadow:0 5px 0 #C3DDB0;transition:transform .08s,box-shadow .08s}
+.minus:active{transform:translateY(4px);box-shadow:0 1px 0 #C3DDB0}
 .plus{background:var(--g1);color:#fff;box-shadow:0 5px 0 var(--g2)}
+.plus{transition:transform .08s,box-shadow .08s}
 .plus:active{transform:translateY(4px);box-shadow:0 1px 0 var(--g2)}
 .pop{animation:pop .35s ease}
 @keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.18)}100%{transform:scale(1)}}
