@@ -171,6 +171,15 @@ function ask(text, sub, okLabel, danger){
     $('dYes').focus();
   });
 }
+function choose(text, sub, yes, no){
+  return new Promise(res => {
+    $('dlg').innerHTML = `<p>${esc(text)}</p><small>${esc(sub)}</small><div class="btns"><button class="no-b" id="dNo">${esc(no)}</button><button class="ok-b" id="dYes">${esc(yes)}</button></div>`;
+    $('dlgVeil').classList.add('show');
+    const done = v => { $('dlgVeil').classList.remove('show'); res(v); };
+    $('dNo').onclick = () => done(false); $('dYes').onclick = () => done(true);
+  });
+}
+const hasLocalData = () => Object.values(S.counts||{}).some(n => n > 0) || (S.buys||[]).length > 0 || (S.dealers||[]).length > 0;
 function openSheet(html){ $('sheet').innerHTML = html; $('veil').classList.add('show'); }
 function closeSheet(){ $('veil').classList.remove('show'); }
 $('veil').addEventListener('click', e => { if(e.target.id === 'veil' || e.target.closest('[data-close]')) closeSheet(); });
@@ -861,7 +870,14 @@ function accountForm(mode, recover){
       if(remote && remote.blob){
         let rd;
         try{ rd = sanitize(await decrypt(remote, keyRaw)); }catch(e){ throw new Error('No se han podido abrir tus datos de la nube'); }
-        S = merge(S, rd); S.updatedAt = Date.now(); persist();
+        if(hasLocalData()){
+          const imp = await choose('¿Importar los datos de este móvil a tu cuenta?', 'Si importas, se juntan con los que ya tiene la cuenta y no se borra nada. Si no, este móvil se queda solo con lo de la cuenta.', 'Importar', 'No importar');
+          S = imp ? merge(S, rd) : rd;
+        } else S = merge(S, rd);
+        S.updatedAt = Date.now(); persist();
+      } else if(hasLocalData()){
+        const imp = await choose('¿Importar los datos de este móvil a tu cuenta?', 'Se guardarán en la nube para que no se pierdan. Si no, la cuenta empieza vacía y este móvil también.', 'Importar', 'Empezar de cero');
+        if(!imp){ S = def(); S.updatedAt = Date.now(); persist(); }
       }
       SES = { email, uid: u, idToken: tok, refreshToken: res.refreshToken, exp: Date.now() + (+res.expiresIn || 3600) * 1000, key: keyRaw, salt, lastSync: 0 };
       writeJSON(LS_SES, SES);
@@ -932,7 +948,18 @@ function renderAll(){
   if(tab === 'dealers') renderDealers();
 }
 
+/* ---------- pantalla de inicio ---------- */
+const LS_GATE = 'wt-gate';
+function gateOn(){ $('gate').classList.remove('hidden'); }
+function gateOff(){ $('gate').classList.add('hidden'); try{ localStorage.setItem(LS_GATE, '1'); }catch(e){} }
+$('gLogin').onclick = () => accountForm('login');
+$('gSignup').onclick = () => accountForm('signup');
+$('gSkip').onclick = gateOff;
+const _closeSheet = closeSheet;
+closeSheet = function(){ _closeSheet(); if(SES) gateOff(); };
+
 /* ---------- arranque ---------- */
+try{ if(!SES && !localStorage.getItem(LS_GATE)) gateOn(); }catch(e){}
 applyLook(); netState(); renderAll();
 if(SEC.pinHash) showLock('unlock');
 if('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});

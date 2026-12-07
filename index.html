@@ -198,6 +198,11 @@ nav.tabs svg{width:22px;height:22px}
 @keyframes up{from{transform:translateY(40px);opacity:.5}}
 .sheet h2{margin:0 0 14px;font-size:24px}
 .sheet h3{margin:22px 4px 10px;font-size:15px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+#gate{position:fixed;inset:0;background:var(--bg);z-index:8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:30px;text-align:center}
+#gate img{width:120px;height:120px;object-fit:contain}
+#gate h1{margin:6px 0 0;font-size:30px}
+#gate p{margin:0 0 14px;color:var(--muted);max-width:300px}
+#gate .wbtn{max-width:320px}
 #dlgVeil{z-index:20;align-items:center;padding:20px}
 .dlg{background:var(--card);border-radius:28px;padding:22px;max-width:360px;width:100%;text-align:center;animation:up .2s ease}
 .dlg p{font-size:18px;margin:0 0 6px;font-weight:600}
@@ -278,6 +283,15 @@ nav.tabs svg{width:22px;height:22px}
     <symbol id="i-back" viewBox="0 0 24 24"><path d="M10 6l-6 6 6 6M4 12h16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   </defs>
 </svg>
+
+<div id="gate" class="hidden">
+  <img src="img/logo-leaf3d.webp" alt="">
+  <h1 id="gateName">WT</h1>
+  <p id="gateSub">Entra para guardar tus datos en tu cuenta y no perderlos nunca.</p>
+  <button class="wbtn ok-b" id="gLogin">Entrar</button>
+  <button class="wbtn no-b" id="gSignup">Crear cuenta</button>
+  <button class="recover" id="gSkip" style="margin-top:10px;font-size:15px;opacity:.8">Seguir sin cuenta</button>
+</div>
 
 <div id="lock" class="hidden" aria-live="polite">
   <svg width="40" height="40" style="color:var(--g1)"><use href="#i-lock"/></svg>
