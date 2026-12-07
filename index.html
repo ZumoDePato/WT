@@ -198,11 +198,27 @@ nav.tabs svg{width:22px;height:22px}
 @keyframes up{from{transform:translateY(40px);opacity:.5}}
 .sheet h2{margin:0 0 14px;font-size:24px}
 .sheet h3{margin:22px 4px 10px;font-size:15px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
-#gate{position:fixed;inset:0;background:var(--bg);z-index:8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:30px;text-align:center}
-#gate img{width:120px;height:120px;object-fit:contain}
-#gate h1{margin:6px 0 0;font-size:30px}
-#gate p{margin:0 0 14px;color:var(--muted);max-width:300px}
-#gate .wbtn{max-width:320px}
+#gate{position:fixed;inset:0;z-index:8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;padding:30px 28px calc(30px + env(safe-area-inset-bottom));text-align:center;overflow:hidden;
+  background:radial-gradient(120% 70% at 50% 0%,color-mix(in srgb,var(--g1) 30%,var(--bg)) 0%,var(--bg) 62%),var(--bg)}
+#gate .blob{position:absolute;border-radius:50%;background:var(--g1);opacity:.10;filter:blur(2px);animation:gdrift 9s ease-in-out infinite alternate}
+#gate .b1{width:260px;height:260px;left:-90px;top:48%}
+#gate .b2{width:190px;height:190px;right:-70px;top:14%;animation-delay:-4s}
+#gate .b3{width:120px;height:120px;right:12%;bottom:-40px;animation-delay:-2s}
+@keyframes gdrift{to{transform:translate(14px,-18px) scale(1.06)}}
+#gate .mini{position:absolute;width:52px;opacity:.75;filter:drop-shadow(0 4px 6px rgba(0,0,0,.12));animation:gfloat 6s ease-in-out infinite}
+#gate .m1{left:10%;top:16%;transform:rotate(-24deg)}
+#gate .m2{right:8%;top:40%;width:42px;transform:rotate(30deg);animation-delay:-3s}
+#gate .m3{left:12%;bottom:14%;width:46px;transform:rotate(18deg);animation-delay:-1.5s}
+@keyframes gfloat{50%{translate:0 -12px}}
+#gate .hero{position:relative;width:190px;height:190px;border-radius:50%;display:grid;place-items:center;background:var(--card);box-shadow:0 18px 50px color-mix(in srgb,var(--g1) 30%,transparent),inset 0 0 0 6px color-mix(in srgb,var(--g1) 14%,transparent);animation:gfloat 5s ease-in-out infinite}
+#gate .hero img{width:150px;height:150px;object-fit:contain}
+#gate h1{position:relative;margin:26px 0 4px;font-size:46px;letter-spacing:.04em;color:var(--g1)}
+#gate p{position:relative;margin:0 0 30px;color:var(--muted);max-width:280px;font-size:17px;line-height:1.35}
+#gate .gbtn{position:relative;flex:none;width:100%;max-width:320px;height:58px;padding:0 20px;border-radius:99px;font-size:18px;font-weight:700;margin-top:12px}
+#gate .gbtn.ok-b{box-shadow:0 10px 24px color-mix(in srgb,var(--g1) 40%,transparent)}
+#gate .gbtn.out{background:var(--card);color:var(--g1);box-shadow:inset 0 0 0 2px var(--g1)}
+#gate .gbtn:active{transform:scale(.96)}
+#gate .skip{position:relative;flex:none;margin-top:22px;font-size:15px;color:var(--muted);opacity:.85;padding:10px}
 #dlgVeil{z-index:20;align-items:center;padding:20px}
 .dlg{background:var(--card);border-radius:28px;padding:22px;max-width:360px;width:100%;text-align:center;animation:up .2s ease}
 .dlg p{font-size:18px;margin:0 0 6px;font-weight:600}
@@ -285,12 +301,14 @@ nav.tabs svg{width:22px;height:22px}
 </svg>
 
 <div id="gate" class="hidden">
-  <img src="img/logo-leaf3d.webp" alt="">
+  <i class="blob b1"></i><i class="blob b2"></i><i class="blob b3"></i>
+  <img class="mini m1" src="img/joint.webp" alt=""><img class="mini m2" src="img/joint.webp" alt=""><img class="mini m3" src="img/joint.webp" alt="">
+  <div class="hero"><img src="img/logo-leaf3d.webp" alt=""></div>
   <h1 id="gateName">WT</h1>
-  <p id="gateSub">Entra para guardar tus datos en tu cuenta y no perderlos nunca.</p>
-  <button class="wbtn ok-b" id="gLogin">Entrar</button>
-  <button class="wbtn no-b" id="gSignup">Crear cuenta</button>
-  <button class="recover" id="gSkip" style="margin-top:10px;font-size:15px;opacity:.8">Seguir sin cuenta</button>
+  <p id="gateSub">Tu cuenta guarda todo por ti. Cuenta tus porros sin perder nada.</p>
+  <button class="gbtn ok-b" id="gLogin">Entrar</button>
+  <button class="gbtn out" id="gSignup">Crear cuenta</button>
+  <button class="skip" id="gSkip">Seguir sin cuenta</button>
 </div>
 
 <div id="lock" class="hidden" aria-live="polite">
