@@ -52,14 +52,20 @@ window.WTfx = (() => {
         P.push([x, tp.y + 1 - k * L, k]);
       }
       const path = () => { cx.beginPath(); cx.moveTo(P[0][0], P[0][1]); for(let i = 1; i < N; i++){ const mx = (P[i][0] + P[i + 1][0]) / 2, my = (P[i][1] + P[i + 1][1]) / 2; cx.quadraticCurveTo(P[i][0], P[i][1], mx, my); } };
-      const y0 = tp.y, y1 = tp.y - L, k = A * st.a * (dk ? .8 : 1);
+      const y0 = tp.y, y1 = tp.y - L, k = A * st.a * (dk ? .8 : 1.35);
       // capas: halo ancho difuso (más arriba), cuerpo medio, hilo fino (más abajo)
-      for(const [w, al, stops, blur] of [[st.w * 14, .035, [0, .2, .6, 1], 14], [st.w * 5, .075, [0, .14, .5, .95], 5], [st.w, .24, [0, .03, .3, .8], 1.2]]){
+      for(const [w, al, a0, blur] of [[st.w * 14, .04, .35, 14], [st.w * 5, .085, .7, 5], [st.w, .26, .9, 1.2]]){
         const g = cx.createLinearGradient(0, y0, 0, y1);
-        g.addColorStop(stops[0], `rgba(${col},0)`); g.addColorStop(stops[1], `rgba(${col},${al * k})`); g.addColorStop(stops[2], `rgba(${col},${al * k * .8})`); g.addColorStop(stops[3], `rgba(${col},0)`);
+        g.addColorStop(0, `rgba(${col},${al * k * a0})`); g.addColorStop(.1, `rgba(${col},${al * k})`); g.addColorStop(.55, `rgba(${col},${al * k * .75})`); g.addColorStop(1, `rgba(${col},0)`);
         cx.shadowColor = `rgba(${col},${al * k})`; cx.shadowBlur = blur; cx.strokeStyle = g; cx.lineWidth = w; path(); cx.stroke();
       }
     }
+    // volutas pequeñas pegadas a la brasa: el humo nace de ahí
+    for(let i = 0; i < 3; i++){
+      const ph = (t * .35 + i / 3) % 1, px = tp.x + Math.sin(t * .9 + i * 2.1) * 2.5 * ph, py = tp.y - 3 - ph * 22, r = 5 + ph * 9, a = Math.sin(Math.PI * Math.min(1, ph * 1.15)) * (dk ? .28 : .34) * A;
+      cx.globalAlpha = Math.max(0, a); cx.drawImage(dk ? puff : puffDark, px - r, py - r, r * 2, r * 2);
+    }
+    cx.globalAlpha = 1;
     cx.restore();
   }
 
