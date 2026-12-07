@@ -1002,5 +1002,7 @@ closeSheet = function(){ _closeSheet(); if(SES) gateOff(); };
 try{ if(!SES && !localStorage.getItem(LS_GATE)) gateOn(); }catch(e){}
 applyLook(); netState(); renderAll();
 if(SEC.pinHash) showLock('unlock');
-if('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
+if('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) { const had = !!navigator.serviceWorker.controller; let rl = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if(had && !rl){ rl = true; location.reload(); } });
+  navigator.serviceWorker.register('sw.js').then(r => r.update && r.update()).catch(() => {}); }
 syncNow();

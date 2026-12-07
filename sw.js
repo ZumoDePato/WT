@@ -1,5 +1,5 @@
 // WT · funciona sin conexión. Sube VERSION en cada cambio.
-const VERSION = 'wt-v13';
+const VERSION = 'wt-v14';
 const SHELL = ['./', 'index.html', 'app.js', 'shop.js', 'manifest.webmanifest',
   'img/joint.webp', 'img/joint-lit.webp', 'img/joint-off.webp', 'img/joint-stub.webp', 'img/leaf-rate.webp', 'img/logo-badge.png', 'img/logo-leaf3d.webp',
   'img/icon-192.png', 'img/icon-512.png', 'img/apple-touch-icon.png'];
@@ -16,7 +16,7 @@ self.addEventListener('fetch', e => {
   const isCode = e.request.mode === 'navigate' || /\.(html|js|webmanifest)$/.test(url.pathname) || url.pathname.endsWith('/');
   if (isCode) {
     // red primero (para recibir actualizaciones), caché si no hay conexión
-    e.respondWith(fetch(e.request).then(r => { const c = r.clone(); caches.open(VERSION).then(ca => ca.put(e.request, c)); return r; })
+    e.respondWith(fetch(e.request, { cache: 'no-store' }).then(r => { const c = r.clone(); caches.open(VERSION).then(ca => ca.put(e.request, c)); return r; })
       .catch(() => caches.match(e.request).then(r => r || caches.match('index.html'))));
   } else {
     e.respondWith(caches.match(e.request).then(r => r || fetch(e.request).then(res => { const c = res.clone(); caches.open(VERSION).then(ca => ca.put(e.request, c)); return res; })));
