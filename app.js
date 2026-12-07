@@ -132,7 +132,7 @@ const lvl = (n, cap) => n <= 0 ? '' : n < cap ? 'ok' : n === cap ? 'warn' : 'ove
 /* ---------- imágenes ---------- */
 function jointImg(kind, style){
   if(S.settings.discreet) return `<span class="dot ${kind==='ghost'?'ghost':''}"></span>`;
-  const src = kind === 'lit' ? 'img/joint-lit.webp' : kind === 'off' ? 'img/joint-off.webp' : 'img/joint.webp';
+  const src = kind === 'lit' ? 'img/joint-lit.webp' : kind === 'off' ? 'img/joint-off.webp' : kind === 'stub' ? 'img/joint-stub.webp' : 'img/joint.webp';
   return `<img class="joint ${kind==='lit'?'jl':''}" src="${src}" alt="" draggable="false" style="${style||''}">`;
 }
 function pileHtml(n, isToday){
@@ -141,10 +141,11 @@ function pileHtml(n, isToday){
   const shown = Math.min(n, 6), extra = n - shown, lit = isToday ? 1 : 0, rest = shown - lit;
   const avail = ($('pile').clientWidth || 320) - (extra ? 34 : 0);
   const L = lit ? Math.min(112, avail * .38) : 0;
-  const w = rest ? Math.min(100, (avail - L) / (rest * .78 + .22)) : 0;
+  // las anteriores ya fumadas: chustas, a la misma escala que el porro entero
+  const w = rest ? Math.min(44, (avail - L - 8) / (rest * 1.08)) : 0;
   let h = '';
-  for(let i=0;i<rest;i++) h += jointImg('off', `width:${w}px;margin-left:${i ? -w*.22 : 0}px`);
-  if(lit) h += jointImg('lit', `width:${L}px;margin-left:${rest ? -L*.12 : 0}px`);
+  for(let i=0;i<rest;i++) h += jointImg('stub', `width:${w}px;margin:0 ${w*.04}px 4px`);
+  if(lit) h += jointImg('lit', `width:${L}px;margin-left:${rest ? 6 : 0}px`);
   if(extra) h += `<span class="more">+${extra}</span>`;
   return h;
 }
