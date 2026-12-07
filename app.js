@@ -43,7 +43,7 @@ const rand = n => crypto.getRandomValues(new Uint8Array(n));
 
 /* ---------- datos ---------- */
 function defSettings(){
-  return { dayCap:3, weekCap:12, moneyCap:60, useNick:true, hideMoney:false, discreet:false, theme:'auto',
+  return { dayCap:3, weekCap:12, moneyCap:60, useNick:true, hideMoney:false, discreet:false, theme:'light', themeChosen:false,
            gPerJoint:0.33, stockFrom:'', reduce:{on:false, from:3, target:1, start:''} };
 }
 function def(){ return { v:2, counts:{}, countsU:{}, log:[], buys:[], dealers:[], del:{}, settings:defSettings(), settingsU:0, updatedAt:0 }; }
@@ -75,7 +75,8 @@ function sanitize(d){
   o.settings = {
     dayCap: clamp(Math.round(num(s.dayCap))||ds.dayCap,1,50), weekCap: clamp(Math.round(num(s.weekCap))||ds.weekCap,1,300),
     moneyCap: clamp(num(s.moneyCap)||ds.moneyCap,1,100000), useNick: s.useNick !== false, hideMoney: !!s.hideMoney,
-    discreet: !!s.discreet, theme: ['auto','light','dark'].includes(s.theme) ? s.theme : 'auto',
+    discreet: !!s.discreet, themeChosen: !!s.themeChosen,
+    theme: !s.themeChosen ? 'light' : ['auto','light','dark'].includes(s.theme) ? s.theme : 'light',
     gPerJoint: clamp(num(s.gPerJoint)||ds.gPerJoint,0.05,5), stockFrom: DAY_RE.test(s.stockFrom) ? s.stockFrom : '',
     reduce: { on: !!(s.reduce && s.reduce.on), from: clamp(Math.round(num(s.reduce?.from))||3,1,50),
               target: clamp(Math.round(num(s.reduce?.target))||1,0,50), start: DAY_RE.test(s.reduce?.start) ? s.reduce.start : '' }
@@ -529,7 +530,7 @@ function openSettings(scrollTo){
     <h3>Cuenta y copia en la nube</h3>
     ${logged ? `<div class="acct">Conectado como<br><b>${esc(SES.email)}</b><br><span class="muted" id="syncInfo">${syncInfo()}</span></div>
       <div class="two" style="margin-top:8px"><button class="wbtn ok-b" id="syncNow">Sincronizar</button><button class="wbtn no-b" id="logout">Cerrar sesión</button></div>`
-      : `<p class="muted" style="margin:0 6px 10px">Crea una cuenta para no perder nada si cambias de móvil o borras la app. Todo va cifrado con tu contraseña: nadie más puede leerlo, ni siquiera Google.</p>
+      : `<p class="muted" style="margin:0 6px 10px">Crea una cuenta para no perder nada si cambias de móvil o borras la app. La copia va cifrada y solo tu cuenta puede abrirla.</p>
       <div class="two"><button class="wbtn ok-b" id="signupBtn">Crear cuenta</button><button class="wbtn no-b" id="loginBtn">Entrar</button></div>`}
 
     <h3>Apariencia</h3>
@@ -561,7 +562,7 @@ function openSettings(scrollTo){
   if(sn) sn.onclick = () => { document.querySelectorAll('[data-nick]').forEach(inp => { const d = dealerById(inp.dataset.nick); if(d){ const v = str(inp.value.trim(),40); if(v !== d.nick){ d.nick = v; d.u = Date.now(); } } }); save(); renderAll(); toast('Apodos guardados'); };
   bindTg('tDisc', on => { s.discreet = on; touchSettings(); applyLook(); renderAll(); });
   bindTg('tHide', on => { s.hideMoney = on; touchSettings(); renderAll(); });
-  $('themeSeg').onclick = e => { const b = e.target.closest('[data-th]'); if(!b) return; s.theme = b.dataset.th; touchSettings(); applyLook(); [...$('themeSeg').children].forEach(x => x.classList.toggle('on', x===b)); };
+  $('themeSeg').onclick = e => { const b = e.target.closest('[data-th]'); if(!b) return; s.theme = b.dataset.th; s.themeChosen = true; touchSettings(); applyLook(); [...$('themeSeg').children].forEach(x => x.classList.toggle('on', x===b)); };
 
   if($('pinOn')) $('pinOn').onclick = () => { closeSheet(); startPinSetup(); };
   if($('pinChange')) $('pinChange').onclick = () => { closeSheet(); startPinSetup(); };
@@ -751,10 +752,11 @@ async function getRemote(token, u){
   if(r.status === 404) return null;
   if(!r.ok) throw new Error('No se ha podido leer la copia (' + r.status + ')');
   const f = (await r.json()).fields || {};
-  return { blob: f.blob?.stringValue, iv: f.iv?.stringValue, salt: f.salt?.stringValue, updatedAt: +(f.updatedAt?.integerValue || 0) };
+  return { blob: f.blob?.stringValue, iv: f.iv?.stringValue, salt: f.salt?.stringValue, dk: f.dk?.stringValue, updatedAt: +(f.updatedAt?.integerValue || 0) };
 }
 async function putRemote(token, u, doc){
-  const body = { fields: { blob:{stringValue:doc.blob}, iv:{stringValue:doc.iv}, salt:{stringValue:doc.salt}, updatedAt:{integerValue:String(doc.updatedAt)}, v:{integerValue:'2'} } };
+  // dk = clave de cifrado de tus datos, guardada en tu cuenta (solo tú puedes leerla) para poder restablecer la contraseña por correo
+  const body = { fields: { blob:{stringValue:doc.blob}, iv:{stringValue:doc.iv}, salt:{stringValue:doc.salt || ''}, dk:{stringValue:SES.key}, updatedAt:{integerValue:String(doc.updatedAt)}, v:{integerValue:'3'} } };
   const r = await fetch(docUrl(u), { method:'PATCH', headers:{ Authorization:'Bearer ' + token, 'Content-Type':'application/json' }, body: JSON.stringify(body) });
   if(!r.ok) throw new Error('No se ha podido guardar la copia (' + r.status + ')');
 }
@@ -833,11 +835,12 @@ function accountForm(mode, recover){
     <div class="f"><label for="aEmail">Email</label><input id="aEmail" type="email" autocomplete="username" inputmode="email" autocapitalize="off"></div>
     <div class="f"><label for="aPass">Contraseña</label><input id="aPass" type="password" autocomplete="${signup?'new-password':'current-password'}"></div>
     ${signup ? `<div class="f"><label for="aPass2">Repite la contraseña</label><input id="aPass2" type="password" autocomplete="new-password"></div>
-      <p class="muted" style="margin:0 6px;font-size:14px">Importante: tus datos se cifran con esta contraseña. Si la olvidas no se pueden recuperar, ni siquiera nosotros.</p>` : ''}
+      <p class="muted" style="margin:0 6px;font-size:14px">Si algún día la olvidas, la restableces por correo y no pierdes nada.</p>` : ''}
     <div class="err hidden" id="aErr"></div>
     <div class="btns"><button class="no-b" data-close>Cancelar</button><button class="ok-b" id="aGo">${signup ? 'Crear cuenta' : 'Entrar'}</button></div>
-    ${signup ? '' : '<button class="recover" id="aSwap" style="margin-top:18px;opacity:.8;font-size:14px">¿No tienes cuenta? Crear una</button>'}
+    ${signup ? '' : '<button class="recover" id="aForgot" style="margin-top:18px;opacity:.9;font-size:15px">¿Has olvidado la contraseña?</button><button class="recover" id="aSwap" style="margin-top:4px;opacity:.8;font-size:14px">¿No tienes cuenta? Crear una</button>'}
   `);
+  if($('aForgot')) $('aForgot').onclick = () => resetForm($('aEmail').value.trim());
   if($('aSwap')) $('aSwap').onclick = () => accountForm('signup');
   const err = m => { $('aErr').textContent = m; $('aErr').classList.remove('hidden'); };
   $('aGo').onclick = async () => {
@@ -853,10 +856,11 @@ function accountForm(mode, recover){
       let salt = null, remote = null;
       if(!signup){ remote = await getRemote(tok, u); if(remote && remote.salt) salt = remote.salt; }
       if(!salt) salt = b64(rand(16));
-      const keyRaw = await deriveKey(pw, salt);
+      // la clave ya no depende de la contraseña: así se puede restablecer por correo sin perder nada
+      const keyRaw = remote && remote.dk ? remote.dk : remote && remote.blob ? await deriveKey(pw, salt) : b64(rand(32));
       if(remote && remote.blob){
         let rd;
-        try{ rd = sanitize(await decrypt(remote, keyRaw)); }catch(e){ throw new Error('No se pueden descifrar los datos con esta contraseña'); }
+        try{ rd = sanitize(await decrypt(remote, keyRaw)); }catch(e){ throw new Error('No se han podido abrir tus datos de la nube'); }
         S = merge(S, rd); S.updatedAt = Date.now(); persist();
       }
       SES = { email, uid: u, idToken: tok, refreshToken: res.refreshToken, exp: Date.now() + (+res.expiresIn || 3600) * 1000, key: keyRaw, salt, lastSync: 0 };
@@ -865,6 +869,26 @@ function accountForm(mode, recover){
       closeSheet(); applyLook(); renderAll();
       toast(recover ? 'Datos recuperados' : signup ? 'Cuenta creada · copia activada' : 'Sesión iniciada · todo sincronizado');
     }catch(e){ err(e.message || 'Algo ha fallado'); go.disabled = false; go.textContent = signup ? 'Crear cuenta' : 'Entrar'; }
+  };
+}
+
+function resetForm(prefill){
+  openSheet(`
+    <h2>Restablecer contraseña</h2>
+    <p class="muted" style="margin:0 6px 14px">Te mandamos un correo con un enlace para poner una contraseña nueva. Después entras con ella y tienes todo como estaba.</p>
+    <div class="f"><label for="rEmail">Email de tu cuenta</label><input id="rEmail" type="email" autocomplete="username" inputmode="email" autocapitalize="off" value="${esc(prefill||'')}"></div>
+    <div class="err hidden" id="rErr"></div>
+    <div class="btns"><button class="no-b" id="rBack">Volver</button><button class="ok-b" id="rGo">Enviar correo</button></div>
+  `);
+  $('rBack').onclick = () => accountForm('login');
+  $('rGo').onclick = async () => {
+    const email = $('rEmail').value.trim(), err = m => { $('rErr').textContent = m; $('rErr').classList.remove('hidden'); };
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return err('Pon un email válido');
+    if(!navigator.onLine) return err('Necesitas conexión');
+    const go = $('rGo'); go.disabled = true; go.textContent = 'Enviando…';
+    try{ await authCall('sendOobCode', { requestType: 'PASSWORD_RESET', email }); }
+    catch(e){ if(!/incorrectos/.test(e.message)){ go.disabled = false; go.textContent = 'Enviar correo'; return err(e.message); } }
+    closeSheet(); toast('Si hay una cuenta con ese email, te ha llegado el correo (mira también en spam)');
   };
 }
 
