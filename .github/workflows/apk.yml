@@ -18,7 +18,7 @@ jobs:
       - name: Preparar web y Capacitor
         run: |
           mkdir -p www
-          cp -r index.html app.js shop.js sw.js reset.html reset.js manifest.webmanifest img www/
+          cp -r index.html app.js shop.js cards.js sw.js reset.html reset.js manifest.webmanifest img www/
           npm init -y >/dev/null
           npm i @capacitor/core @capacitor/cli @capacitor/android
           cat > capacitor.config.json <<'JSON'
