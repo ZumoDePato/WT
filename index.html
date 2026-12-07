@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#E9F4DF">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Weed Tracker">
+<title>Simple Weed Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#E9F4DF; --card:#FFFFFF; --g1:#2F7D32; --g2:#1B4D1E; --leaf:#7CC24A; --mint:#D3EBC2;
+  --paper:#FFF9EE; --ember:#FF7A2F; --warn:#F2C230; --over:#E5533D; --muted:#6C8A63;
+  --r:26px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--g2);
+  font-family:"Fredoka",ui-rounded,"SF Pro Rounded","Nunito",system-ui,sans-serif}
+body{padding:env(safe-area-inset-top) 0 calc(110px + env(safe-area-inset-bottom))}
+.wrap{max-width:480px;margin:0 auto;padding:14px 16px}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+input,select,textarea{font:inherit;color:var(--g2)}
+
+/* header */
+header{display:flex;align-items:center;gap:10px;padding:6px 2px 14px}
+header .logo{width:52px;height:52px;border-radius:50%;background:var(--card);display:grid;place-items:center;box-shadow:0 3px 0 var(--mint)}
+header h1{margin:0;font-size:24px;font-weight:700;line-height:1}
+header h1 small{display:block;font-size:13px;font-weight:500;color:var(--muted);margin-top:3px}
+header .gear{margin-left:auto;width:46px;height:46px;border-radius:50%;background:var(--card);font-size:22px;box-shadow:0 3px 0 var(--mint)}
+
+.card{background:var(--card);border-radius:var(--r);padding:18px;margin-bottom:14px;box-shadow:0 4px 0 var(--mint)}
+.card h2{margin:0;font-size:20px;font-weight:600}
+.row{display:flex;align-items:center;gap:10px}
+.between{justify-content:space-between}
+.nav{width:42px;height:42px;border-radius:50%;background:var(--bg);font-size:24px;font-weight:600;line-height:1}
+.muted{color:var(--muted)}
+
+/* hero */
+.hero{text-align:center;background:linear-gradient(180deg,#fff, #F5FBF0)}
+.dayname{font-size:18px;font-weight:600;text-transform:capitalize}
+.pile{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 6px;min-height:58px;margin:14px 0 4px}
+.pile .joint{width:96px;height:42px}
+.pile .more{align-self:center;font-size:22px;font-weight:700;color:var(--g1)}
+.big{font-size:88px;font-weight:700;line-height:1;margin-top:4px}
+.big.ok{color:var(--g1)} .big.warn{color:#C99A10} .big.over{color:var(--over)}
+.sub{font-size:17px;color:var(--muted);margin-top:2px}
+.ctrl{display:flex;justify-content:center;gap:22px;margin-top:16px}
+.round{width:78px;height:78px;border-radius:50%;font-size:42px;font-weight:600;line-height:1}
+.minus{background:var(--bg);color:var(--g2)}
+.plus{background:var(--g1);color:#fff;box-shadow:0 5px 0 var(--g2)}
+.plus:active{transform:translateY(4px);box-shadow:0 1px 0 var(--g2)}
+.pop{animation:pop .35s ease}
+@keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.18)}100%{transform:scale(1)}}
+.smk{animation:smoke 2.6s ease-in-out infinite;transform-origin:130px 10px}
+@keyframes smoke{0%{opacity:0;transform:translateY(6px)}30%{opacity:.9}100%{opacity:0;transform:translateY(-8px)}}
+
+/* week */
+.bar{height:16px;border-radius:99px;background:var(--bg);overflow:hidden;margin:12px 0 14px}
+.bar i{display:block;height:100%;border-radius:99px;background:var(--leaf);transition:width .3s}
+.bar i.warn{background:var(--warn)} .bar i.over{background:var(--over)}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center}
+.wd{font-size:14px;font-weight:600;color:var(--muted)}
+.wcell{width:100%;aspect-ratio:1;border-radius:50%;background:var(--bg);display:grid;place-items:center;font-size:19px;font-weight:700;border:3px solid transparent;margin-top:4px}
+.wcell.ok{background:var(--mint)} .wcell.warn{background:#FCEBB0} .wcell.over{background:#F9CFC7;color:var(--over)}
+.wcell.sel{border-color:var(--g2)}
+.wcell.today:not(.sel){border-color:var(--leaf)}
+.count-big{font-size:28px;font-weight:700}
+
+/* month */
+.month{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center;margin-top:12px}
+.mcell{aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font-size:15px;font-weight:600;background:var(--bg);color:var(--muted);border:2.5px solid transparent;position:relative}
+.mcell.out{visibility:hidden}
+.mcell.ok{background:var(--mint);color:var(--g2)} .mcell.warn{background:#FCEBB0;color:var(--g2)} .mcell.over{background:#F9CFC7;color:var(--over)}
+.mcell.sel{border-color:var(--g2)}
+.mcell b{position:absolute;bottom:-3px;right:-3px;min-width:20px;height:20px;border-radius:99px;background:var(--g1);color:#fff;font-size:12px;display:grid;place-items:center;padding:0 4px}
+.mcell.over b{background:var(--over)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.stat{background:var(--bg);border-radius:20px;padding:10px 6px;text-align:center}
+.stat b{display:block;font-size:24px}
+.stat span{font-size:13px;color:var(--muted)}
+
+/* money */
+.money{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.money .card{margin:0;text-align:center;padding:16px 10px}
+.money b{display:block;font-size:34px;line-height:1.1}
+.money span{font-size:14px;color:var(--muted)}
+.money .owe b{color:#C99A10}
+.add{width:100%;padding:18px;border-radius:99px;background:var(--g1);color:#fff;font-size:20px;font-weight:600;box-shadow:0 5px 0 var(--g2);margin-bottom:16px}
+.add:active{transform:translateY(4px);box-shadow:0 1px 0 var(--g2)}
+.sec{font-size:15px;font-weight:600;color:var(--muted);margin:18px 6px 8px;text-transform:uppercase;letter-spacing:.06em}
+.item{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:22px;padding:12px 14px;margin-bottom:10px;box-shadow:0 3px 0 var(--mint)}
+.dot{width:48px;height:48px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:14px;font-weight:700;color:#fff}
+.item .t{flex:1;min-width:0}
+.item .t b{font-size:19px;display:block}
+.item .t span{font-size:14px;color:var(--muted);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pay{padding:10px 14px;border-radius:99px;font-weight:600;font-size:15px;background:#FCEBB0;color:#8A6A00}
+.pay.late{background:#F9CFC7;color:var(--over)}
+.paid{width:40px;height:40px;border-radius:50%;background:var(--mint);color:var(--g1);font-size:20px;font-weight:700;display:grid;place-items:center}
+.empty{text-align:center;color:var(--muted);padding:24px 10px;font-size:17px}
+.empty svg{width:140px;opacity:.35;display:block;margin:0 auto 6px}
+
+/* dealers */
+.dealer{background:var(--card);border-radius:var(--r);padding:16px;margin-bottom:12px;box-shadow:0 4px 0 var(--mint)}
+.av{width:56px;height:56px;border-radius:50%;background:var(--g1);color:#fff;font-size:26px;font-weight:700;display:grid;place-items:center;flex:none}
+.dealer h3{margin:0;font-size:21px}
+.dealer .zone{font-size:15px;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{padding:7px 13px;border-radius:99px;background:var(--bg);font-size:15px;font-weight:600;border:2.5px solid transparent}
+.chip.on{background:var(--g1);color:#fff}
+.leaves{display:flex;gap:2px}
+.leaves button{padding:2px}
+.leaves svg{width:30px;height:30px}
+.leaves.sm svg{width:22px;height:22px}
+.leaves .off{opacity:.2;filter:grayscale(1)}
+.dnote{margin-top:10px;font-size:15px;background:var(--bg);border-radius:16px;padding:10px 12px}
+.dstat{font-size:14px;color:var(--muted);margin-top:10px}
+.edit{width:40px;height:40px;border-radius:50%;background:var(--bg);font-size:17px;margin-left:auto;flex:none}
+
+/* tabs */
+nav.tabs{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));display:flex;gap:6px;background:var(--g2);padding:7px;border-radius:99px;box-shadow:0 8px 24px rgba(27,77,30,.25);z-index:5}
+nav.tabs button{padding:12px 18px;border-radius:99px;color:#CFE8BF;font-size:16px;font-weight:600;display:flex;align-items:center;gap:6px}
+nav.tabs button.on{background:var(--leaf);color:var(--g2)}
+nav.tabs svg{width:22px;height:22px}
+
+/* sheet */
+.veil{position:fixed;inset:0;background:rgba(27,77,30,.35);display:none;align-items:flex-end;justify-content:center;z-index:10}
+.veil.show{display:flex}
+.sheet{background:var(--card);width:100%;max-width:480px;border-radius:30px 30px 0 0;padding:20px 18px calc(24px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto;animation:up .25s ease}
+@keyframes up{from{transform:translateY(40px);opacity:.5}}
+.sheet h2{margin:0 0 14px;font-size:24px}
+.f{margin-bottom:14px}
+.f label{display:block;font-size:15px;font-weight:600;color:var(--muted);margin:0 0 6px 6px}
+.f input,.f select,.f textarea{width:100%;padding:14px 16px;border-radius:20px;border:2.5px solid var(--mint);background:var(--paper);font-size:18px;outline:none}
+.f input:focus,.f select:focus,.f textarea:focus{border-color:var(--leaf)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.toggle{display:flex;align-items:center;justify-content:space-between;background:var(--bg);border-radius:20px;padding:12px 16px;font-size:18px;font-weight:600}
+.sw{width:58px;height:34px;border-radius:99px;background:#C7D9BC;position:relative;transition:.2s}
+.sw::after{content:"";position:absolute;top:4px;left:4px;width:26px;height:26px;border-radius:50%;background:#fff;transition:.2s}
+.sw.on{background:var(--g1)} .sw.on::after{left:28px}
+.btns{display:flex;gap:10px;margin-top:18px}
+.btns button{flex:1;padding:16px;border-radius:99px;font-size:18px;font-weight:600}
+.ok-b{background:var(--g1);color:#fff}
+.no-b{background:var(--bg)}
+.del-b{background:#F9CFC7;color:var(--over)}
+.hidden{display:none}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="leaf" viewBox="-50 -62 100 100">
+      <g fill="#4FA83A" stroke="#1B4D1E" stroke-width="3">
+        <ellipse cx="0" cy="-28" rx="8" ry="28" transform="rotate(-78)"/>
+        <ellipse cx="0" cy="-28" rx="8" ry="28" transform="rotate(78)"/>
+        <ellipse cx="0" cy="-32" rx="9" ry="32" transform="rotate(-48)"/>
+        <ellipse cx="0" cy="-32" rx="9" ry="32" transform="rotate(48)"/>
+        <ellipse cx="0" cy="-36" rx="10" ry="36" transform="rotate(-22)"/>
+        <ellipse cx="0" cy="-36" rx="10" ry="36" transform="rotate(22)"/>
+        <ellipse cx="0" cy="-40" rx="10" ry="40"/>
+      </g>
+      <path d="M0 0 V34" stroke="#1B4D1E" stroke-width="5" stroke-linecap="round"/>
+    </symbol>
+  </defs>
+</svg>
+
+<div class="wrap">
+  <header>
+    <div class="logo"><svg width="34" height="34"><use href="#leaf"/></svg></div>
+    <h1>Simple Weed Tracker<small id="hdrSub">Lleva la cuenta, sin rayarte</small></h1>
+    <button class="gear" id="gear" aria-label="Ajustes">⚙︎</button>
+  </header>
+
+  <!-- TRACKER -->
+  <main id="tab-tracker">
+    <section class="card hero">
+      <div class="row between">
+        <button class="nav" id="dPrev">‹</button>
+        <div class="dayname" id="dayName"></div>
+        <button class="nav" id="dNext">›</button>
+      </div>
+      <div class="pile" id="pile"></div>
+      <div class="big" id="bigNum">0</div>
+      <div class="sub" id="bigSub"></div>
+      <div class="ctrl">
+        <button class="round minus" id="minus" aria-label="Quitar">−</button>
+        <button class="round plus" id="plus" aria-label="Sumar">+</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="row between">
+        <button class="nav" id="wPrev">‹</button>
+        <h2 id="weekTitle">Esta semana</h2>
+        <button class="nav" id="wNext">›</button>
+      </div>
+      <div class="row between" style="margin-top:12px">
+        <span class="count-big" id="weekCount">0</span>
+        <span class="muted" id="weekCap"></span>
+      </div>
+      <div class="bar"><i id="weekBar"></i></div>
+      <div class="week" id="week"></div>
+    </section>
+
+    <section class="card">
+      <div class="row between">
+        <button class="nav" id="mPrev">‹</button>
+        <h2 id="monthTitle" style="text-transform:capitalize"></h2>
+        <button class="nav" id="mNext">›</button>
+      </div>
+      <div class="month" id="month"></div>
+      <div class="stats" id="mStats"></div>
+    </section>
+  </main>
+
+  <!-- PILLADO -->
+  <main id="tab-buys" class="hidden">
+    <div class="money">
+      <div class="card"><b id="monthSpend">0 €</b><span id="monthSpendCap">este mes</span></div>
+      <div class="card owe"><b id="owed">0 €</b><span>debes</span></div>
+    </div>
+    <div class="card" style="padding:14px 18px">
+      <div class="row between"><span class="muted">Tope de gasto del mes</span><b id="capTxt"></b></div>
+      <div class="bar" style="margin-bottom:4px"><i id="moneyBar"></i></div>
+    </div>
+    <button class="add" id="addBuy">+ He pillado</button>
+    <div id="buyList"></div>
+  </main>
+
+  <!-- DEALERS -->
+  <main id="tab-dealers" class="hidden">
+    <button class="add" id="addDealer">+ Nuevo dealer</button>
+    <div id="dealerList"></div>
+  </main>
+</div>
+
+<nav class="tabs">
+  <button class="on" data-tab="tracker">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="5"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>Tracker</button>
+  <button data-tab="buys">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M15 8.5a4 4 0 1 0 0 7M7 11h6M7 13.5h6"/></svg>Pillado</button>
+  <button data-tab="dealers">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/></svg>Dealers</button>
+</nav>
+
+<div class="veil" id="veil"><div class="sheet" id="sheet"></div></div>
+
+<script>
+/* ---------- datos ---------- */
+const LS = 'simple-weed-tracker-v1';
+const TYPES = [
+  {id:'polen', name:'Polen', color:'#C9A15B'},
+  {id:'choco', name:'Choco', color:'#6B4226'},
+  {id:'dry',   name:'Dry',   color:'#8FA84E'},
+  {id:'maria', name:'Maria', color:'#3F9A3A'}
+];
+const typeOf = id => TYPES.find(t => t.id === id) || {name:'—', color:'#9DB592'};
+
+function def(){ return {counts:{}, buys:[], dealers:[], settings:{dayCap:3, weekCap:12, moneyCap:60}}; }
+function load(){
+  try{
+    const d = JSON.parse(localStorage.getItem(LS));
+    if(d){ const b = def(); return {...b, ...d, settings:{...b.settings, ...(d.settings||{})}}; }
+  }catch(e){}
+  return def();
+}
+let S = load();
+function save(){ try{ localStorage.setItem(LS, JSON.stringify(S)); }catch(e){} }
+
+/* ---------- fechas ---------- */
+const pad = n => String(n).padStart(2,'0');
+const key = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parse = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
+const addDays = (d,n) => { const x = new Date(d); x.setDate(x.getDate()+n); return x; };
+const today = () => { const t = new Date(); t.setHours(0,0,0,0); return t; };
+const monday = d => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); return addDays(x, -((x.getDay()+6)%7)); };
+const fmt = (d,o) => d.toLocaleDateString('es-ES', o);
+const daysAgo = s => Math.round((today() - parse(s)) / 864e5);
+
+let sel = today();
+let weekStart = monday(sel);
+let monthView = new Date(sel.getFullYear(), sel.getMonth(), 1);
+
+/* ---------- helpers ---------- */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+const money = n => (Math.round(n*100)/100).toLocaleString('es-ES') + ' €';
+const cnt = k => S.counts[k] || 0;
+const lvl = (n, cap) => n <= 0 ? '' : n < cap ? 'ok' : n === cap ? 'warn' : 'over';
+
+function joint(lit, ghost){
+  return `<svg class="joint" viewBox="0 -22 150 66" ${ghost?'style="opacity:.25"':''}>
+    ${lit ? '<path class="smk" d="M131 6c-7-5 5-10-2-17s4-9 0-13" fill="none" stroke="#A9BFA3" stroke-width="3.5" stroke-linecap="round"/>' : ''}
+    <path d="M30 15 L120 5 Q127 22 120 39 L30 29 Z" fill="#FFF9EE" stroke="#1B4D1E" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M48 21 L98 15 M54 25 L92 28" stroke="#E7DDC6" stroke-width="2.5" stroke-linecap="round"/>
+    <circle cx="66" cy="19" r="2.4" fill="#7CC24A"/><circle cx="84" cy="25" r="2.2" fill="#4FA83A"/><circle cx="104" cy="14" r="2.2" fill="#7CC24A"/><circle cx="108" cy="30" r="2" fill="#4FA83A"/>
+    <rect x="4" y="14" width="27" height="16" rx="6" fill="#E9C38F" stroke="#1B4D1E" stroke-width="3"/>
+    <path d="M12 16v12M19 16v12M25 16v12" stroke="#C99A5E" stroke-width="2"/>
+    <ellipse cx="122" cy="22" rx="6" ry="16.5" fill="${lit?'#9A9A92':'#E7DDC6'}" stroke="#1B4D1E" stroke-width="3"/>
+    ${lit ? '<ellipse cx="125" cy="22" rx="3" ry="10" fill="#FF7A2F"/><ellipse cx="126" cy="22" rx="1.5" ry="5" fill="#FFC24B"/>' : ''}
+  </svg>`;
+}
+const leafSvg = on => `<svg class="${on?'':'off'}"><use href="#leaf"/></svg>`;
+function leaves(n, attr, small){
+  let h = `<div class="leaves ${small?'sm':''}">`;
+  for(let i=1;i<=5;i++) h += attr ? `<button type="button" ${attr}="${i}">${leafSvg(i<=n)}</button>` : leafSvg(i<=n);
+  return h + '</div>';
+}
+
+/* ---------- tracker ---------- */
+function renderTracker(){
+  const k = key(sel), n = cnt(k), cap = S.settings.dayCap;
+  const isToday = k === key(today());
+  $('dayName').textContent = (isToday ? 'Hoy · ' : '') + fmt(sel, {weekday:'long', day:'numeric', month:'short'});
+  let pile = '';
+  if(n === 0) pile = joint(false, true);
+  else { for(let i=0;i<Math.min(n,6);i++) pile += joint(i === n-1 && isToday); if(n>6) pile += `<span class="more">+${n-6}</span>`; }
+  $('pile').innerHTML = pile;
+  const big = $('bigNum'); big.textContent = n; big.className = 'big ' + (lvl(n,cap) || 'ok');
+  $('bigSub').textContent = n === 0 ? `porros · tope ${cap} al día` : n > cap ? `te has pasado ${n-cap} del tope (${cap})` : n === cap ? `justo en el tope (${cap})` : `${n===1?'porro':'porros'} · te quedan ${cap-n}`;
+
+  // semana
+  const ws = weekStart, wc = S.settings.weekCap;
+  let wt = 0, wh = '';
+  const names = ['L','M','X','J','V','S','D'];
+  for(let i=0;i<7;i++){
+    const d = addDays(ws,i), dk = key(d), c = cnt(dk); wt += c;
+    wh += `<div><div class="wd">${names[i]}</div><button class="wcell ${lvl(c,cap)} ${dk===k?'sel':''} ${dk===key(today())?'today':''}" data-day="${dk}">${c||''}</button></div>`;
+  }
+  $('week').innerHTML = wh;
+  const thisWeek = key(ws) === key(monday(today()));
+  $('weekTitle').textContent = thisWeek ? 'Esta semana' : `${fmt(ws,{day:'numeric',month:'short'})} – ${fmt(addDays(ws,6),{day:'numeric',month:'short'})}`;
+  $('weekCount').textContent = `${wt} ${wt===1?'porro':'porros'}`;
+  $('weekCap').textContent = `tope ${wc}`;
+  const wb = $('weekBar'); wb.style.width = Math.min(100, wt/wc*100) + '%';
+  wb.className = wt > wc ? 'over' : wt >= wc*.8 ? 'warn' : '';
+
+  // mes
+  const y = monthView.getFullYear(), m = monthView.getMonth();
+  $('monthTitle').textContent = fmt(monthView, {month:'long', year:'numeric'});
+  let mh = names.map(x => `<div class="wd">${x}</div>`).join('');
+  const first = (new Date(y,m,1).getDay()+6)%7, dim = new Date(y,m+1,0).getDate();
+  for(let i=0;i<first;i++) mh += '<div class="mcell out"></div>';
+  let mt = 0, active = 0, overDays = 0;
+  for(let d=1; d<=dim; d++){
+    const dk = `${y}-${pad(m+1)}-${pad(d)}`, c = cnt(dk); mt += c; if(c) active++; if(c>cap) overDays++;
+    mh += `<button class="mcell ${lvl(c,cap)} ${dk===k?'sel':''}" data-day="${dk}">${d}${c?`<b>${c}</b>`:''}</button>`;
+  }
+  $('month').innerHTML = mh;
+  const isCur = y === today().getFullYear() && m === today().getMonth();
+  const elapsed = isCur ? today().getDate() : dim;
+  $('mStats').innerHTML =
+    `<div class="stat"><b>${mt}</b><span>en el mes</span></div>
+     <div class="stat"><b>${(mt/elapsed).toFixed(1).replace('.',',')}</b><span>media/día</span></div>
+     <div class="stat"><b style="color:${overDays?'var(--over)':'var(--g1)'}">${overDays}</b><span>días pasado</span></div>`;
+}
+
+function bump(delta){
+  const k = key(sel), n = Math.max(0, cnt(k) + delta);
+  if(n) S.counts[k] = n; else delete S.counts[k];
+  save(); renderTracker();
+  const b = $('bigNum'); b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop');
+  if(navigator.vibrate) navigator.vibrate(delta>0 ? 15 : 8);
+}
+function selectDay(dk){
+  sel = parse(dk); weekStart = monday(sel); monthView = new Date(sel.getFullYear(), sel.getMonth(), 1);
+  renderTracker(); window.scrollTo({top:0, behavior:'smooth'});
+}
+
+$('plus').onclick = () => bump(1);
+$('minus').onclick = () => bump(-1);
+$('dPrev').onclick = () => selectDay(key(addDays(sel,-1)));
+$('dNext').onclick = () => selectDay(key(addDays(sel,1)));
+$('wPrev').onclick = () => { weekStart = addDays(weekStart,-7); renderTracker(); };
+$('wNext').onclick = () => { weekStart = addDays(weekStart,7); renderTracker(); };
+$('mPrev').onclick = () => { monthView = new Date(monthView.getFullYear(), monthView.getMonth()-1, 1); renderTracker(); };
+$('mNext').onclick = () => { monthView = new Date(monthView.getFullYear(), monthView.getMonth()+1, 1); renderTracker(); };
+$('week').onclick = e => { const b = e.target.closest('[data-day]'); if(b){ sel = parse(b.dataset.day); renderTracker(); } };
+$('month').onclick = e => { const b = e.target.closest('[data-day]'); if(b) selectDay(b.dataset.day); };
+
+/* ---------- pillado ---------- */
+const dealerName = id => (S.dealers.find(d => d.id === id) || {}).name || 'Sin dealer';
+
+function renderBuys(){
+  const t = today(), ym = key(t).slice(0,7);
+  const spent = S.buys.filter(b => b.date.startsWith(ym)).reduce((a,b) => a + (+b.amount||0), 0);
+  const owed = S.buys.filter(b => !b.paid).reduce((a,b) => a + (+b.amount||0), 0);
+  const cap = S.settings.moneyCap;
+  $('monthSpend').textContent = money(spent);
+  $('monthSpend').style.color = spent > cap ? 'var(--over)' : '';
+  $('monthSpendCap').textContent = 'gastado ' + fmt(t,{month:'long'});
+  $('owed').textContent = money(owed);
+  $('capTxt').textContent = `${money(spent)} / ${money(cap)}`;
+  const mb = $('moneyBar'); mb.style.width = Math.min(100, spent/cap*100) + '%';
+  mb.className = spent > cap ? 'over' : spent >= cap*.8 ? 'warn' : '';
+
+  const sorted = [...S.buys].sort((a,b) => b.date.localeCompare(a.date));
+  const pend = sorted.filter(b => !b.paid), done = sorted.filter(b => b.paid);
+  const card = b => {
+    const ty = typeOf(b.type), ago = daysAgo(b.date);
+    const meta = [dealerName(b.dealer), fmt(parse(b.date),{day:'numeric',month:'short'}), b.grams ? b.grams+' g' : ''].filter(Boolean).join(' · ');
+    return `<div class="item" data-buy="${b.id}">
+      <div class="dot" style="background:${ty.color}">${esc(ty.name.slice(0,2))}</div>
+      <div class="t"><b>${money(+b.amount||0)} · ${esc(ty.name)}</b><span>${esc(meta)}</span>${b.rating?leaves(b.rating,null,true):''}</div>
+      ${b.paid ? '<div class="paid">✓</div>' : `<button class="pay ${ago>=7?'late':''}" data-pay="${b.id}">Pagar</button>`}
+    </div>`;
+  };
+  let h = '';
+  if(!S.buys.length) h = `<div class="empty">${joint(false)}Aún no has apuntado nada</div>`;
+  if(pend.length) h += '<div class="sec">Pendiente de pagar</div>' + pend.map(card).join('');
+  if(done.length) h += '<div class="sec">Pagado</div>' + done.map(card).join('');
+  $('buyList').innerHTML = h;
+}
+
+$('buyList').onclick = e => {
+  const p = e.target.closest('[data-pay]');
+  if(p){ const b = S.buys.find(x => x.id === p.dataset.pay); b.paid = true; save(); renderBuys(); return; }
+  const it = e.target.closest('[data-buy]');
+  if(it) buyForm(S.buys.find(x => x.id === it.dataset.buy));
+};
+$('addBuy').onclick = () => buyForm();
+
+function buyForm(b){
+  const isNew = !b;
+  const f = b ? {...b} : {id:uid(), date:key(today()), amount:'', grams:'', type:'maria', dealer:'', rating:0, paid:true};
+  const opts = `<option value="">— Sin dealer —</option>` + S.dealers.map(d => `<option value="${d.id}" ${d.id===f.dealer?'selected':''}>${esc(d.name)}</option>`).join('');
+  openSheet(`
+    <h2>${isNew ? 'He pillado' : 'Editar compra'}</h2>
+    <div class="two">
+      <div class="f"><label>Cuánto (€)</label><input id="fAmount" type="number" inputmode="decimal" step="0.5" value="${esc(f.amount)}" placeholder="20"></div>
+      <div class="f"><label>Gramos</label><input id="fGrams" type="number" inputmode="decimal" step="0.1" value="${esc(f.grams)}" placeholder="2"></div>
+    </div>
+    <div class="f"><label>Qué</label><div class="chips" id="fType">${TYPES.map(t => `<button type="button" class="chip ${t.id===f.type?'on':''}" data-t="${t.id}">${t.name}</button>`).join('')}</div></div>
+    <div class="f"><label>A quién</label><select id="fDealer">${opts}</select></div>
+    <div class="f"><label>Fecha</label><input id="fDate" type="date" value="${f.date}"></div>
+    <div class="f"><label>Qué tal era</label><div id="fRate">${leaves(f.rating,'data-r')}</div></div>
+    <div class="toggle" id="fPaid">Pagado <span class="sw ${f.paid?'on':''}"></span></div>
+    <div class="btns">${isNew ? '<button class="no-b" data-close>Cancelar</button>' : '<button class="del-b" id="fDel">Borrar</button>'}<button class="ok-b" id="fSave">Guardar</button></div>
+  `);
+  $('fType').onclick = e => { const c = e.target.closest('[data-t]'); if(!c) return; f.type = c.dataset.t; [...$('fType').children].forEach(x => x.classList.toggle('on', x===c)); };
+  $('fRate').onclick = e => { const r = e.target.closest('[data-r]'); if(!r) return; f.rating = +r.dataset.r === f.rating ? 0 : +r.dataset.r; $('fRate').innerHTML = leaves(f.rating,'data-r'); };
+  $('fPaid').onclick = () => { f.paid = !f.paid; $('fPaid').querySelector('.sw').classList.toggle('on', f.paid); };
+  $('fSave').onclick = () => {
+    f.amount = parseFloat($('fAmount').value) || 0; f.grams = $('fGrams').value; f.dealer = $('fDealer').value; f.date = $('fDate').value || key(today());
+    if(!f.amount){ $('fAmount').focus(); return; }
+    if(isNew) S.buys.push(f); else Object.assign(b, f);
+    save(); closeSheet(); renderBuys();
+  };
+  if(!isNew) $('fDel').onclick = () => { if(confirm('¿Borrar esta compra?')){ S.buys = S.buys.filter(x => x.id !== b.id); save(); closeSheet(); renderBuys(); } };
+}
+
+/* ---------- dealers ---------- */
+function renderDealers(){
+  if(!S.dealers.length){ $('dealerList').innerHTML = `<div class="empty">${joint(false)}Añade tus dealers para puntuarlos</div>`; return; }
+  const list = [...S.dealers].sort((a,b) => (b.rating||0) - (a.rating||0) || a.name.localeCompare(b.name));
+  $('dealerList').innerHTML = list.map(d => {
+    const buys = S.buys.filter(b => b.dealer === d.id);
+    const total = buys.reduce((a,b) => a + (+b.amount||0), 0);
+    const debe = buys.filter(b => !b.paid).reduce((a,b) => a + (+b.amount||0), 0);
+    return `<div class="dealer">
+      <div class="row">
+        <div class="av">${esc((d.name||'?').trim().charAt(0).toUpperCase())}</div>
+        <div style="min-width:0"><h3>${esc(d.name)}</h3><div class="zone">📍 ${esc(d.zone || 'Sin zona')}</div></div>
+        <button class="edit" data-edit="${d.id}">✎</button>
+      </div>
+      <div style="margin-top:10px" data-rate-d="${d.id}">${leaves(d.rating||0,'data-r')}</div>
+      ${(d.types||[]).length ? `<div class="chips">${d.types.map(t => `<span class="chip" style="background:${typeOf(t).color};color:#fff">${typeOf(t).name}</span>`).join('')}</div>` : ''}
+      ${d.note ? `<div class="dnote">${esc(d.note)}</div>` : ''}
+      <div class="dstat">${buys.length} ${buys.length===1?'compra':'compras'} · ${money(total)}${debe ? ` · <b style="color:#C99A10">le debes ${money(debe)}</b>` : ''}</div>
+    </div>`;
+  }).join('');
+}
+$('dealerList').onclick = e => {
+  const r = e.target.closest('[data-r]'), box = e.target.closest('[data-rate-d]');
+  if(r && box){ const d = S.dealers.find(x => x.id === box.dataset.rateD); d.rating = +r.dataset.r; save(); renderDealers(); return; }
+  const ed = e.target.closest('[data-edit]');
+  if(ed) dealerForm(S.dealers.find(x => x.id === ed.dataset.edit));
+};
+$('addDealer').onclick = () => dealerForm();
+
+function dealerForm(d){
+  const isNew = !d;
+  const f = d ? {...d, types:[...(d.types||[])]} : {id:uid(), name:'', zone:'', types:[], rating:0, note:''};
+  openSheet(`
+    <h2>${isNew ? 'Nuevo dealer' : 'Editar dealer'}</h2>
+    <div class="f"><label>Nombre</label><input id="dName" value="${esc(f.name)}" placeholder="Apodo"></div>
+    <div class="f"><label>Zona por la que se mueve</label><input id="dZone" value="${esc(f.zone)}" placeholder="Lavapiés, Malasaña…"></div>
+    <div class="f"><label>Qué lleva</label><div class="chips" id="dTypes">${TYPES.map(t => `<button type="button" class="chip ${f.types.includes(t.id)?'on':''}" data-t="${t.id}">${t.name}</button>`).join('')}</div></div>
+    <div class="f"><label>Nota</label><div id="dRate">${leaves(f.rating,'data-r')}</div></div>
+    <div class="f"><label>Comentarios</label><textarea id="dNote" rows="3" placeholder="Puntual, buen choco, precio…">${esc(f.note)}</textarea></div>
+    <div class="btns">${isNew ? '<button class="no-b" data-close>Cancelar</button>' : '<button class="del-b" id="dDel">Borrar</button>'}<button class="ok-b" id="dSave">Guardar</button></div>
+  `);
+  $('dTypes').onclick = e => { const c = e.target.closest('[data-t]'); if(!c) return; const t = c.dataset.t; f.types = f.types.includes(t) ? f.types.filter(x => x!==t) : [...f.types, t]; c.classList.toggle('on'); };
+  $('dRate').onclick = e => { const r = e.target.closest('[data-r]'); if(!r) return; f.rating = +r.dataset.r === f.rating ? 0 : +r.dataset.r; $('dRate').innerHTML = leaves(f.rating,'data-r'); };
+  $('dSave').onclick = () => {
+    f.name = $('dName').value.trim(); f.zone = $('dZone').value.trim(); f.note = $('dNote').value.trim();
+    if(!f.name){ $('dName').focus(); return; }
+    if(isNew) S.dealers.push(f); else Object.assign(d, f);
+    save(); closeSheet(); renderDealers();
+  };
+  if(!isNew) $('dDel').onclick = () => { if(confirm(`¿Borrar a ${d.name}? Sus compras se quedan como "Sin dealer".`)){ S.dealers = S.dealers.filter(x => x.id !== d.id); S.buys.forEach(b => { if(b.dealer === d.id) b.dealer = ''; }); save(); closeSheet(); renderDealers(); } };
+}
+
+/* ---------- ajustes ---------- */
+$('gear').onclick = () => {
+  const s = S.settings;
+  openSheet(`
+    <h2>Ajustes</h2>
+    <div class="two">
+      <div class="f"><label>Tope al día</label><input id="sDay" type="number" inputmode="numeric" min="1" value="${s.dayCap}"></div>
+      <div class="f"><label>Tope semana</label><input id="sWeek" type="number" inputmode="numeric" min="1" value="${s.weekCap}"></div>
+    </div>
+    <div class="f"><label>Tope de gasto al mes (€)</label><input id="sMoney" type="number" inputmode="decimal" min="1" value="${s.moneyCap}"></div>
+    <div class="btns"><button class="ok-b" id="sSave">Guardar</button></div>
+    <div class="sec">Copia de seguridad</div>
+    <div class="btns" style="margin-top:0"><button class="no-b" id="sExp">Exportar</button><button class="no-b" id="sImp">Importar</button></div>
+    <input type="file" id="sFile" accept="application/json" class="hidden">
+    <div class="btns"><button class="del-b" id="sReset">Borrar todo</button></div>
+  `);
+  $('sSave').onclick = () => {
+    s.dayCap = Math.max(1, parseInt($('sDay').value) || 3);
+    s.weekCap = Math.max(1, parseInt($('sWeek').value) || 12);
+    s.moneyCap = Math.max(1, parseFloat($('sMoney').value) || 60);
+    save(); closeSheet(); renderAll();
+  };
+  $('sExp').onclick = () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(S, null, 2)], {type:'application/json'}));
+    a.download = `weed-tracker-${key(today())}.json`; a.click();
+  };
+  $('sImp').onclick = () => $('sFile').click();
+  $('sFile').onchange = e => {
+    const file = e.target.files[0]; if(!file) return;
+    file.text().then(t => { try{ const d = JSON.parse(t); const b = def(); S = {...b, ...d, settings:{...b.settings, ...(d.settings||{})}}; save(); closeSheet(); renderAll(); }catch(err){ alert('Ese archivo no vale'); } });
+  };
+  $('sReset').onclick = () => { if(confirm('¿Borrar TODOS los datos? No se puede deshacer.')){ S = def(); save(); closeSheet(); renderAll(); } };
+};
+
+/* ---------- sheet + tabs ---------- */
+function openSheet(html){ $('sheet').innerHTML = html; $('veil').classList.add('show'); }
+function closeSheet(){ $('veil').classList.remove('show'); }
+$('veil').onclick = e => { if(e.target.id === 'veil' || e.target.closest('[data-close]')) closeSheet(); };
+
+const SUBS = {tracker:'Lleva la cuenta, sin rayarte', buys:'Lo que te gastas', dealers:'Tus dealers, puntuados'};
+document.querySelector('nav.tabs').onclick = e => {
+  const b = e.target.closest('[data-tab]'); if(!b) return;
+  document.querySelectorAll('nav.tabs button').forEach(x => x.classList.toggle('on', x===b));
+  ['tracker','buys','dealers'].forEach(t => $('tab-'+t).classList.toggle('hidden', t !== b.dataset.tab));
+  $('hdrSub').textContent = SUBS[b.dataset.tab];
+  renderAll(); window.scrollTo({top:0});
+};
+
+function renderAll(){ renderTracker(); renderBuys(); renderDealers(); }
+renderAll();
+</script>
+</body>
+</html>
