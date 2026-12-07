@@ -84,9 +84,13 @@ window.WTfx = (() => {
   const fxId = () => S.settings.fx || 'ceniza';
   function tip(){
     const im = document.querySelector('#pile img.jl'); if(!im) return null;
-    const r = im.getBoundingClientRect(), hr = cv.parentElement.getBoundingClientRect(); if(!r.width) return null;
-    const h = r.width * 260 / 244;
-    return { x: r.left - hr.left + r.width * .83, y: r.bottom - hr.top - h * (1 - .575) };
+    const op = im.offsetParent, w = im.offsetWidth, h = im.offsetHeight; if(!op || !w || !h) return null;
+    // medidas de layout (sin el balanceo), y luego se aplica a mano el giro del "sway" alrededor de su origen
+    const o = op.getBoundingClientRect(), hr = cv.parentElement.getBoundingClientRect();
+    const bl = o.left - op.scrollLeft + im.offsetLeft - hr.left, bt = o.top - op.scrollTop + im.offsetTop - hr.top;
+    let th = 0; const m = getComputedStyle(im).transform; if(m && m !== 'none'){ const v = m.match(/matrix\(([^)]+)\)/); if(v){ const q = v[1].split(',').map(Number); th = Math.atan2(q[1], q[0]); } }
+    const ox = w * .2, oy = h * .8, dx = w * .83 - ox, dy = h * .575 - oy, c = Math.cos(th), sn = Math.sin(th);
+    return { x: bl + ox + dx * c - dy * sn, y: bt + oy + dx * sn + dy * c };
   }
   function spawn(n, pileTop, chunky){
     const f = fxId(), tp = tipP;
