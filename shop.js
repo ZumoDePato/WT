@@ -28,8 +28,8 @@ window.WTfx = (() => {
   function setTarget(){
     const th = tgtH(nowCount);
     for(let i = 0; i < cols; i++){
-      const u = (i * COL - (moundX || W / 2)) / (W * .5), base = Math.exp(-u * u * 2.6), jag = .88 + .12 * Math.sin(i * 1.9) * Math.cos(i * .7);
-      T[i] = th ? th * (.1 + .9 * base) * jag : 0;
+      const u = (i * COL - (moundX || W / 2)) / (W * .5), base = Math.exp(-u * u * 7), jag = .88 + .12 * Math.sin(i * 1.9) * Math.cos(i * .7);
+      T[i] = th ? th * (.03 + .97 * base) * jag : 0;
     }
   }
   function size(){
@@ -50,13 +50,15 @@ window.WTfx = (() => {
   function spawn(n, pileTop, chunky){
     const f = fxId(), tp = tipP;
     for(let i = 0; i < n; i++){
-      let tx = W * (.3 + Math.random() * .4);
-      for(let k = 0; k < 8; k++){ const c = Math.floor(Math.random() * cols); if(T[c] > H[c] + .5){ tx = c * COL; break; } }
-      const x0 = tp ? tp.x + (Math.random() - .5) * 5 : tx, y0 = tp ? tp.y + Math.random() * 4 : pileTop + Math.random() * 24;
-      const fall = Math.max(.5, (HH - y0 - 10) / 90), chunk = Math.random() < (chunky ? .3 : .1);
-      const p = { x: x0, y: y0, vx: Math.max(-60, Math.min(60, (tx - x0) / fall)) + (Math.random() - .5) * 8, vy: 6 + Math.random() * 22,
+      const mxc = moundX || W / 2, g = () => (Math.random() + Math.random() + Math.random() - 1.5) / 1.5;
+      let tx = mxc + g() * 22;
+      for(let k = 0; k < 6; k++){ const x = mxc + g() * 40, c = Math.max(0, Math.min(cols - 1, Math.round(x / COL))); if(T[c] > H[c] + .5){ tx = x; break; } }
+      const x0 = tp ? tp.x + (Math.random() - .5) * 3 : tx, y0 = tp ? tp.y + Math.random() * 4 : pileTop + Math.random() * 24;
+      const fall = Math.max(.8, (HH - y0 - 10) / 36), chunk = Math.random() < (chunky ? .3 : .1);
+      const p = { x: x0, y: y0, vx: Math.max(-25, Math.min(25, (tx - x0) / fall)) + (Math.random() - .5) * 2, vy: 3 + Math.random() * 9,
         s: chunk ? 2.1 + Math.random() * .8 : .8 + Math.random() * 1.5, a: chunk ? .85 : .45 + Math.random() * .4, chunk, tone: Math.pow(Math.random(), 1.4), ember: f === 'brasas' && Math.random() < .35,
-        v: [0,1,2,3,4].map(() => .55 + Math.random() * .75), ph: Math.random() * 6.28, r: Math.random() * 6.28, vr: (Math.random() - .5) * 6, sw: tp ? 4 : 9, at: 0 };
+        v: [0,1,2,3,4].map(() => .55 + Math.random() * .75), flip: Math.random() * 6.28, vf: (Math.random() < .5 ? -1 : 1) * (1.6 + Math.random() * 3.4), ph: Math.random() * 6.28, r: Math.random() * 6.28, vr: (Math.random() - .5) * 6, sw: tp ? 1.6 : 3, at: 0 };
+      if(!chunk && Math.random() < .3){ p.s = .45 + Math.random() * .4; p.a *= .6; p.dust = true; }
       if(f === 'purpurina') p.hue = Math.random() * 360;
       if(f === 'brasas') p.heat = Math.random();
       parts.push(p);
@@ -77,20 +79,20 @@ window.WTfx = (() => {
     const def = deficit();
     tipP = tip();
     const trickle = Date.now() < trickleUntil;
-    if(def > .5 || trickle){ spawnAcc += dt * (def > .5 ? 80 : 4); const k = Math.floor(spawnAcc); if(k){ spawnAcc -= k; spawn(k, pileTop()); } }
+    if(def > .5 || trickle){ spawnAcc -= dt; if(spawnAcc <= 0){ const fill = def > .5; spawn(fill ? 2 + Math.floor(Math.random() * 3) : 1 + Math.floor(Math.random() * 2), pileTop()); spawnAcc = fill ? 1.1 + Math.random() * 2.2 : 2.5 + Math.random() * 3.5; } }
     let eroding = false;
     for(let i = 0; i < cols; i++) if(H[i] > T[i] + .05){ H[i] = Math.max(T[i], H[i] - 16 * dt); eroding = true; }
     if(H.length > 2){ const k = Math.min(1, 7 * dt); let prev = H[0]; for(let i = 1; i < cols - 1; i++){ const cur = H[i]; if(cur > .2 || prev > .2) H[i] = cur + ((prev + H[i + 1]) / 2 - cur) * k * .22; prev = cur; } }
     for(let i = parts.length - 1; i >= 0; i--){
       const p = parts[i];
-      const vmax = 55 + p.s * 24; p.vy += 120 * dt; if(p.vy > vmax) p.vy = vmax;
-      p.x += (p.vx + Math.sin(t / 380 + p.ph) * p.sw + Math.sin(t / 150 + p.ph * 2) * p.sw * .45) * dt; p.at += dt;
-      if(p.chunk && p.at > .45 + (p.ph % 1) * .3){ p.chunk = false; p.s *= .5; p.a *= .7; for(let q = 0; q < 3; q++) parts.push({ ...p, s: .9 + Math.random(), vx: p.vx + (Math.random() - .5) * 26, vy: p.vy * .6, ph: Math.random() * 6.28, chunk: false }); } p.y += p.vy * dt; p.r += p.vr * dt;
+      p.flip += p.vf * dt; const face = Math.abs(Math.cos(p.flip)), vmax = (p.dust ? 12 : 16 + p.s * 10) * (1.25 - face * .45); p.vy += 38 * dt; if(p.vy > vmax) p.vy = vmax;
+      p.x += (p.vx + Math.sin(t / 380 + p.ph) * p.sw + Math.sin(p.flip) * (p.dust ? 1.2 : 2.6) * face) * dt; p.at += dt;
+      if(p.chunk && p.at > 1.3 + (p.ph % 1) * 1.1){ p.chunk = false; p.s *= .5; p.a *= .7; for(let q = 0; q < 3; q++) parts.push({ ...p, s: .9 + Math.random(), vx: p.vx + (Math.random() - .5) * 4, vy: p.vy * .6, ph: Math.random() * 6.28, chunk: false }); } p.y += p.vy * dt; p.r += p.vr * dt;
       const ci = Math.max(0, Math.min(cols - 1, Math.round(p.x / COL)));
       if(p.y >= HH - H[ci] - 1){
         if(T[ci] > H[ci]) for(let j = ci - 3; j <= ci + 3; j++){
           if(j < 0 || j >= cols || T[j] <= H[j]) continue;
-          H[j] = Math.min(T[j] + .4, H[j] + (1 - Math.abs(j - ci) / 4) * (3.8 + (T[j] - H[j]) * .3));
+          H[j] = Math.min(T[j] + .4, H[j] + (1 - Math.abs(j - ci) / 4) * (7 + (T[j] - H[j]) * .5));
         }
         parts.splice(i, 1);
       } else if(p.y > HH + 10 || p.x < -10 || p.x > W + 10) parts.splice(i, 1);
@@ -123,9 +125,10 @@ window.WTfx = (() => {
     return (TEX[key] = cx.createPattern(c, 'repeat'));
   }
   function flake(p, col, a){
-    cx.fillStyle = `rgba(${col},${a})`;
-    if(p.s < 1.25){ cx.fillRect(p.x - p.s * .6, p.y - p.s * .5, p.s * 1.3, p.s); return; }
-    cx.save(); cx.translate(p.x, p.y); cx.rotate(p.r); cx.beginPath();
+    const c = Math.cos(p.flip), sh = c < 0 ? .72 : 1;
+    cx.fillStyle = `rgba(${col.map(v => v * sh | 0)},${a})`;
+    if(p.s < 1.1){ cx.beginPath(); cx.arc(p.x, p.y, p.s * .6, 0, 6.3); cx.fill(); return; }
+    cx.save(); cx.translate(p.x, p.y); cx.rotate(p.r); cx.scale(Math.max(.18, Math.abs(c)), 1); cx.beginPath();
     for(let k = 0; k < 5; k++){ const an = k * 1.2566, r = p.s * p.v[k]; k ? cx.lineTo(Math.cos(an) * r * 1.1, Math.sin(an) * r * .8) : cx.moveTo(Math.cos(an) * r * 1.1, Math.sin(an) * r * .8); }
     cx.closePath(); cx.fill(); cx.restore();
   }
@@ -165,9 +168,9 @@ window.WTfx = (() => {
   document.addEventListener('visibilitychange', () => { if(!document.hidden) kick(); });
   return {
     update(n){ nowCount = n; if(!cols) size(); cv.classList.toggle('hidden', !enabled()); if(!enabled()) return;
-      const tp = tip(); moundX = tp ? W * .5 + (tp.x - W * .5) * .5 : 0; if(n >= 2 && !reduce) trickleUntil = Date.now() + 5000;
+      const tp = tip(); moundX = tp ? Math.max(W * .22, Math.min(W * .74, tp.x)) : 0; if(n >= 2 && !reduce) trickleUntil = Date.now() + 14000;
       setTarget(); if(reduce) H.set(T); kick(); },
-    burst(){ if(enabled() && !reduce && nowCount >= 2){ tipP = tip(); spawn(18, pileTop(), true); trickleUntil = Date.now() + 5000; kick(); } },
+    burst(){ if(enabled() && !reduce && nowCount >= 2){ tipP = tip(); spawn(5, pileTop(), true); trickleUntil = Date.now() + 14000; spawnAcc = 1.2; kick(); } },
     look(){ cv.classList.toggle('hidden', !enabled()); kick(); updateCoinUi(); },
     size
   };
