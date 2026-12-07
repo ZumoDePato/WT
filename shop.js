@@ -22,8 +22,30 @@ window.WTfx = (() => {
   let moundX = 0, trickleUntil = 0, tipP = null;
   let W = 0, HH = 0, dpr = 1, cols = 0, H = new Float32Array(0), T = new Float32Array(0), parts = [], raf = 0, last = 0, nowCount = 0, spawnAcc = 0;
   const enabled = () => S.settings.ash !== false && !S.settings.discreet;
+  const smokeOn = () => !S.settings.discreet && tab === 'tracker' && !document.hidden;
+  let smoke = [], smokeAcc = 0;
+  const puff = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.45, 'rgba(255,255,255,.55)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return c; })();
+  const puffDark = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.drawImage(puff, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#aaa7a2'; g.fillRect(0, 0, 64, 64); return c; })();
+  function stepSmoke(t, dt){
+    const tp = smokeOn() ? tipP : null;
+    if(tp){ smokeAcc += dt; while(smokeAcc > .045){ smokeAcc -= .045;
+      smoke.push({ x: tp.x - 1 + (Math.random() - .5) * 2, y: tp.y - 4, age: 0, life: 3.2 + Math.random() * 1.4, vy: -(16 + Math.random() * 7), r0: 2 + Math.random() * 1.5, ph: Math.random() * 6.28, x0: tp.x }); } }
+    for(let i = smoke.length - 1; i >= 0; i--){ const p = smoke[i]; p.age += dt; if(p.age > p.life){ smoke.splice(i, 1); continue; }
+      p.y += p.vy * dt; p.vy *= (1 - .18 * dt);
+      const k = p.age / p.life, rise = p.x0 - p.x;
+      p.x += (Math.sin(t / 900 + p.y * .045) * (6 + k * 26) + Math.sin(t / 430 + p.ph) * 3 * k) * dt + rise * .0; }
+    if(smoke.length > 220) smoke.splice(0, smoke.length - 220);
+  }
+  function drawSmoke(){
+    if(!smoke.length) return;
+    const dk = dark(), spr = dk ? puff : puffDark;
+    for(const p of smoke){ const k = p.age / p.life, a = (k < .12 ? k / .12 : 1 - (k - .12) / .88) * (dk ? .085 : .11), r = p.r0 + k * 17;
+      cx.globalAlpha = a; cx.drawImage(spr, p.x - r, p.y - r, r * 2, r * 2); }
+    cx.globalAlpha = 1;
+  }
   const dark = () => document.documentElement.dataset.theme === 'dark';
-  const tgtH = n => n < 2 ? 0 : Math.min(34, 6 + (n - 2) * 4.5);
+  const tgtH = n => n < 2 ? 0 : Math.min(36, 3.5 * (n - 1));
 
   function setTarget(){
     const th = tgtH(nowCount);
@@ -70,17 +92,19 @@ window.WTfx = (() => {
     return Math.max(10, r.top - hr.top + r.height * .45);
   }
   function deficit(){ let d = 0; for(let i = 0; i < cols; i++) if(T[i] > H[i]) d += T[i] - H[i]; return d; }
-  function kick(){ if(!raf && enabled()){ last = 0; raf = requestAnimationFrame(loop); } }
+  function kick(){ if(!raf && !S.settings.discreet){ last = 0; raf = requestAnimationFrame(loop); } }
 
   function loop(t){
     raf = 0;
-    if(!enabled() || !W){ cx.clearRect(0, 0, cv.width, cv.height); return; }
+    if(!W || S.settings.discreet){ cx.clearRect(0, 0, cv.width, cv.height); return; }
     const dt = last ? Math.min(.05, (t - last) / 1000) : .016; last = t;
+    if(!enabled()){ tipP = tip(); stepSmoke(t, dt); cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, W, HH); drawSmoke(); if(tipP && smokeOn() || smoke.length) raf = requestAnimationFrame(loop); return; }
     const def = deficit();
-    tipP = tip();
+    tipP = tip(); stepSmoke(t, dt);
     const trickle = Date.now() < trickleUntil;
     if(def > .5 || trickle){ spawnAcc -= dt; if(spawnAcc <= 0){ const fill = def > .5; spawn(fill ? 2 + Math.floor(Math.random() * 3) : 1 + Math.floor(Math.random() * 2), pileTop()); spawnAcc = fill ? 1.1 + Math.random() * 2.2 : 2.5 + Math.random() * 3.5; } }
     let eroding = false;
+    for(let i = 0; i < cols; i++) if(T[i] > H[i]) H[i] = Math.min(T[i], H[i] + Math.max(.04, (T[i] - H[i]) * .09) * dt * 6 * .25);
     for(let i = 0; i < cols; i++) if(H[i] > T[i] + .05){ H[i] = Math.max(T[i], H[i] - 16 * dt); eroding = true; }
     if(H.length > 2){ const k = Math.min(1, 7 * dt); let prev = H[0]; for(let i = 1; i < cols - 1; i++){ const cur = H[i]; if(cur > .2 || prev > .2) H[i] = cur + ((prev + H[i + 1]) / 2 - cur) * k * .22; prev = cur; } }
     for(let i = parts.length - 1; i >= 0; i--){
@@ -92,13 +116,13 @@ window.WTfx = (() => {
       if(p.y >= HH - H[ci] - 1){
         if(T[ci] > H[ci]) for(let j = ci - 3; j <= ci + 3; j++){
           if(j < 0 || j >= cols || T[j] <= H[j]) continue;
-          H[j] = Math.min(T[j] + .4, H[j] + (1 - Math.abs(j - ci) / 4) * (7 + (T[j] - H[j]) * .5));
+          H[j] = Math.min(T[j], H[j] + (1 - Math.abs(j - ci) / 4) * .35);
         }
         parts.splice(i, 1);
       } else if(p.y > HH + 10 || p.x < -10 || p.x > W + 10) parts.splice(i, 1);
     }
     draw(t);
-    if(parts.length || def > .5 || eroding || trickle) raf = requestAnimationFrame(loop);
+    if(parts.length || def > .5 || eroding || trickle || (tipP && smokeOn()) || smoke.length) raf = requestAnimationFrame(loop);
   }
 
   const TEX = {}, PAL = {
@@ -154,6 +178,7 @@ window.WTfx = (() => {
         else if(f === 'purpurina'){ const fl = Math.sin(t / 260 + i * 2); if(fl > .75 && nz(i) > .4){ cx.fillStyle = `hsla(${(i * 37 + t / 20) % 360},90%,70%,${fl})`; cx.fillRect(i * COL, y(i), 1.8, 1.8); } }
       }
     }
+    drawSmoke();
     for(const p of parts){
       const fade = Math.min(1, p.at / .12), a = p.a * fade;
       if(f === 'brasas' && p.ember){ cx.fillStyle = `rgba(255,${110 + p.heat * 90|0},40,${a})`; cx.beginPath(); cx.arc(p.x, p.y, p.s * .8, 0, 6.3); cx.fill();
@@ -167,11 +192,12 @@ window.WTfx = (() => {
   if(window.ResizeObserver) new ResizeObserver(size).observe(cv.parentElement);
   document.addEventListener('visibilitychange', () => { if(!document.hidden) kick(); });
   return {
-    update(n){ nowCount = n; if(!cols) size(); cv.classList.toggle('hidden', !enabled()); if(!enabled()) return;
+    update(n){ nowCount = n; if(!cols) size(); cv.classList.toggle('hidden', !!S.settings.discreet); if(!enabled()){ for(let i = 0; i < cols; i++){ H[i] = 0; T[i] = 0; } parts = []; kick(); return; }
       const tp = tip(); moundX = tp ? Math.max(W * .22, Math.min(W * .74, tp.x)) : 0; if(n >= 2 && !reduce) trickleUntil = Date.now() + 14000;
       setTarget(); if(reduce) H.set(T); kick(); },
     burst(){ if(enabled() && !reduce && nowCount >= 2){ tipP = tip(); spawn(5, pileTop(), true); trickleUntil = Date.now() + 14000; spawnAcc = 1.2; kick(); } },
-    look(){ cv.classList.toggle('hidden', !enabled()); kick(); updateCoinUi(); },
+    look(){ cv.classList.toggle('hidden', !!S.settings.discreet); kick(); updateCoinUi(); },
+    kick,
     size
   };
 })();

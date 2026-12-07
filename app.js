@@ -969,6 +969,7 @@ function switchTab(t){
   ['tracker','buys','stats','dealers','shop'].forEach(x => $('tab-'+x).classList.toggle('hidden', x !== t));
   $('hdrSub').textContent = tabSub();
   renderAll(); window.scrollTo({top:0});
+  if(window.WTfx) WTfx.kick();
 }
 $('tabs').onclick = e => { const b = e.target.closest('[data-tab]'); if(b) switchTab(b.dataset.tab); };
 if(window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', applyLook);
