@@ -45,10 +45,8 @@ header .gear{margin-left:auto;width:46px;height:46px;border-radius:50%;backgroun
 /* hero */
 .hero{text-align:center;background:linear-gradient(180deg,#fff, #F5FBF0)}
 .dayname{font-size:18px;font-weight:600;text-transform:capitalize}
-.pile{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 6px;min-height:58px;margin:14px 0 4px}
-.pile{align-items:flex-end}
-.pile .joint{width:100px;height:auto}
-.pile .jl{width:120px}
+.pile{display:flex;flex-wrap:nowrap;justify-content:center;align-items:flex-end;height:124px;margin:10px 0 4px;overflow:hidden}
+.pile .joint{height:auto;flex:none;transition:width .25s ease,margin .25s ease}
 img.joint{pointer-events:none;-webkit-user-drag:none}
 .pile .more{align-self:center;font-size:22px;font-weight:700;color:var(--g1)}
 .big{font-size:88px;font-weight:700;line-height:1;margin-top:4px}
@@ -313,14 +311,25 @@ function leaves(n, attr, small){
 }
 
 /* ---------- tracker ---------- */
+// todos en una fila de alto fijo: se encogen y se solapan en vez de saltar de línea
+function pileHtml(n, isToday){
+  if(n === 0) return '<img class="joint" src="img/joint.webp" alt="" draggable="false" style="width:100px;opacity:.25">';
+  const shown = Math.min(n, 6), extra = n - shown;
+  const lit = isToday ? 1 : 0, rest = shown - lit;
+  const avail = ($('pile').clientWidth || 320) - (extra ? 34 : 0);
+  const L = lit ? Math.min(112, avail * .38) : 0;
+  const w = rest ? Math.min(100, (avail - L) / (rest * .78 + .22)) : 0;
+  let h = '';
+  for(let i=0;i<rest;i++) h += joint(false).replace('class="joint"', `class="joint" style="width:${w}px;margin-left:${i ? -w*.22 : 0}px"`);
+  if(lit) h += joint(true).replace('class="joint jl"', `class="joint jl" style="width:${L}px;margin-left:${rest ? -L*.12 : 0}px"`);
+  if(extra) h += `<span class="more">+${extra}</span>`;
+  return h;
+}
 function renderTracker(){
   const k = key(sel), n = cnt(k), cap = S.settings.dayCap;
   const isToday = k === key(today());
   $('dayName').textContent = (isToday ? 'Hoy · ' : '') + fmt(sel, {weekday:'long', day:'numeric', month:'short'});
-  let pile = '';
-  if(n === 0) pile = joint(false, true);
-  else { for(let i=0;i<Math.min(n,6);i++) pile += joint(i === n-1 && isToday); if(n>6) pile += `<span class="more">+${n-6}</span>`; }
-  $('pile').innerHTML = pile;
+  $('pile').innerHTML = pileHtml(n, isToday);
   const big = $('bigNum'); big.textContent = n; big.className = 'big ' + (lvl(n,cap) || 'ok');
   $('bigSub').textContent = n === 0 ? `porros · tope ${cap} al día` : n > cap ? `te has pasado ${n-cap} del tope (${cap})` : n === cap ? `justo en el tope (${cap})` : `${n===1?'porro':'porros'} · te quedan ${cap-n}`;
 
