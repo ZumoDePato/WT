@@ -244,7 +244,7 @@ function popCoin(){
   const left = Math.random() < .5, vh = innerHeight;
   const el = document.createElement('button'); el.className = 'coinpop ' + (left ? 'l' : 'r');
   el.style.top = Math.round(vh * (.28 + Math.random() * .42)) + 'px'; el.setAttribute('aria-label', 'Recoger papela');
-  el.innerHTML = '<span class="coin"><img src="img/papela.webp" alt="" draggable="false"></span>';
+  el.innerHTML = '<span class="coin"><img src="img/papela-v2.webp" alt="" draggable="false"></span>';
   document.body.appendChild(el);
   const kill = setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 400); }, 9000);
   el.onclick = () => {
@@ -274,14 +274,14 @@ function shopRow(kind, it, list){
   const own = isOwned(list, it.id), cur = (kind === 'pal' ? S.settings.pal : S.settings.fx) === it.id;
   const btn = cur ? '<button class="shopb on" disabled>Puesto</button>'
     : own ? `<button class="shopb" data-eq="${kind}:${it.id}">Poner</button>`
-    : `<button class="shopb buy" data-buy="${kind}:${it.id}" ${(S.settings.coins||0) < it.price ? 'disabled' : ''}><span class="coin sm"><img src="img/papela.webp" alt=""></span>${it.price}</button>`;
+    : `<button class="shopb buy" data-buy="${kind}:${it.id}" ${(S.settings.coins||0) < it.price ? 'disabled' : ''}><span class="coin sm"><img src="img/papela-v2.webp" alt=""></span>${it.price}</button>`;
   return `<div class="shoprow">${sw3(it.sw)}<div class="st"><b>${it.name}</b>${it.desc ? `<small>${it.desc}</small>` : ''}</div>${btn}</div>`;
 }
 function renderShop(){
   const s = S.settings, box = $('tab-shop');
   box.innerHTML = `
     <section class="card shophead">
-      <div class="shopbal"><span class="coin big"><img src="img/papela.webp" alt=""></span><div><b>${s.coins || 0}</b><small class="muted">papelas</small></div></div>
+      <div class="shopbal"><span class="coin big"><img src="img/papela-v2.webp" alt=""></span><div><b>${s.coins || 0}</b><small class="muted">papelas</small></div></div>
       <p class="muted" style="margin:10px 0 0;font-size:14px">Las papelas salen de vez en cuando por los lados: tócalas para recogerlas. Además, +2 cada día que cierres dentro de tu tope.</p>
     </section>
     <section class="card"><h2>Temas de color</h2>${PALS.map(p => shopRow('pal', p, PALS)).join('')}</section>
