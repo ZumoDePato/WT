@@ -7,6 +7,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Weed Tracker">
 <title>Simple Weed Tracker</title>
+<link rel="preload" as="image" href="img/joint.webp">
+<link rel="preload" as="image" href="img/joint-lit.webp">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -44,7 +46,10 @@ header .gear{margin-left:auto;width:46px;height:46px;border-radius:50%;backgroun
 .hero{text-align:center;background:linear-gradient(180deg,#fff, #F5FBF0)}
 .dayname{font-size:18px;font-weight:600;text-transform:capitalize}
 .pile{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 6px;min-height:58px;margin:14px 0 4px}
-.pile .joint{width:96px;height:42px}
+.pile{align-items:flex-end}
+.pile .joint{width:100px;height:auto}
+.pile .jl{width:120px}
+img.joint{pointer-events:none;-webkit-user-drag:none}
 .pile .more{align-self:center;font-size:22px;font-weight:700;color:var(--g1)}
 .big{font-size:88px;font-weight:700;line-height:1;margin-top:4px}
 .big.ok{color:var(--g1)} .big.warn{color:#C99A10} .big.over{color:var(--over)}
@@ -56,8 +61,9 @@ header .gear{margin-left:auto;width:46px;height:46px;border-radius:50%;backgroun
 .plus:active{transform:translateY(4px);box-shadow:0 1px 0 var(--g2)}
 .pop{animation:pop .35s ease}
 @keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.18)}100%{transform:scale(1)}}
-.smk{animation:smoke 2.6s ease-in-out infinite;transform-origin:130px 10px}
-@keyframes smoke{0%{opacity:0;transform:translateY(6px)}30%{opacity:.9}100%{opacity:0;transform:translateY(-8px)}}
+.jl{animation:sway 3s ease-in-out infinite;transform-origin:20% 80%}
+@keyframes sway{0%,100%{transform:rotate(0)}50%{transform:rotate(-3deg)}}
+.wj{width:34px;height:auto;margin-top:3px;pointer-events:none}
 
 /* week */
 .bar{height:16px;border-radius:99px;background:var(--bg);overflow:hidden;margin:12px 0 14px}
@@ -102,7 +108,7 @@ header .gear{margin-left:auto;width:46px;height:46px;border-radius:50%;backgroun
 .pay.late{background:#F9CFC7;color:var(--over)}
 .paid{width:40px;height:40px;border-radius:50%;background:var(--mint);color:var(--g1);font-size:20px;font-weight:700;display:grid;place-items:center}
 .empty{text-align:center;color:var(--muted);padding:24px 10px;font-size:17px}
-.empty svg{width:140px;opacity:.35;display:block;margin:0 auto 6px}
+.empty img{width:140px;opacity:.35;display:block;margin:0 auto 6px}
 
 /* dealers */
 .dealer{background:var(--card);border-radius:var(--r);padding:16px;margin-bottom:12px;box-shadow:0 4px 0 var(--mint)}
@@ -295,16 +301,9 @@ const cnt = k => S.counts[k] || 0;
 const lvl = (n, cap) => n <= 0 ? '' : n < cap ? 'ok' : n === cap ? 'warn' : 'over';
 
 function joint(lit, ghost){
-  return `<svg class="joint" viewBox="0 -22 150 66" ${ghost?'style="opacity:.25"':''}>
-    ${lit ? '<path class="smk" d="M131 6c-7-5 5-10-2-17s4-9 0-13" fill="none" stroke="#A9BFA3" stroke-width="3.5" stroke-linecap="round"/>' : ''}
-    <path d="M30 15 L120 5 Q127 22 120 39 L30 29 Z" fill="#FFF9EE" stroke="#1B4D1E" stroke-width="3" stroke-linejoin="round"/>
-    <path d="M48 21 L98 15 M54 25 L92 28" stroke="#E7DDC6" stroke-width="2.5" stroke-linecap="round"/>
-    <circle cx="66" cy="19" r="2.4" fill="#7CC24A"/><circle cx="84" cy="25" r="2.2" fill="#4FA83A"/><circle cx="104" cy="14" r="2.2" fill="#7CC24A"/><circle cx="108" cy="30" r="2" fill="#4FA83A"/>
-    <rect x="4" y="14" width="27" height="16" rx="6" fill="#E9C38F" stroke="#1B4D1E" stroke-width="3"/>
-    <path d="M12 16v12M19 16v12M25 16v12" stroke="#C99A5E" stroke-width="2"/>
-    <ellipse cx="122" cy="22" rx="6" ry="16.5" fill="${lit?'#9A9A92':'#E7DDC6'}" stroke="#1B4D1E" stroke-width="3"/>
-    ${lit ? '<ellipse cx="125" cy="22" rx="3" ry="10" fill="#FF7A2F"/><ellipse cx="126" cy="22" rx="1.5" ry="5" fill="#FFC24B"/>' : ''}
-  </svg>`;
+  return lit
+    ? '<img class="joint jl" src="img/joint-lit.webp" alt="Porro encendido" draggable="false">'
+    : `<img class="joint" src="img/joint.webp" alt="" draggable="false"${ghost?' style="opacity:.25"':''}>`;
 }
 const leafSvg = on => `<svg class="${on?'':'off'}"><use href="#leaf"/></svg>`;
 function leaves(n, attr, small){
@@ -331,7 +330,7 @@ function renderTracker(){
   const names = ['L','M','X','J','V','S','D'];
   for(let i=0;i<7;i++){
     const d = addDays(ws,i), dk = key(d), c = cnt(dk); wt += c;
-    wh += `<div><div class="wd">${names[i]}</div><button class="wcell ${lvl(c,cap)} ${dk===k?'sel':''} ${dk===key(today())?'today':''}" data-day="${dk}">${c||''}</button></div>`;
+    wh += `<div><div class="wd">${names[i]}</div><button class="wcell ${lvl(c,cap)} ${dk===k?'sel':''} ${dk===key(today())?'today':''}" data-day="${dk}">${c||''}</button>${c?'<img class="wj" src="img/joint.webp" alt="">':''}</div>`;
   }
   $('week').innerHTML = wh;
   const thisWeek = key(ws) === key(monday(today()));
