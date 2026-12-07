@@ -45,7 +45,7 @@ const rand = n => crypto.getRandomValues(new Uint8Array(n));
 function defSettings(){
   return { dayCap:3, weekCap:12, moneyCap:60, useNick:true, hideMoney:false, discreet:false, theme:'light', themeChosen:false,
            gPerJoint:0.33, stockFrom:'', reduce:{on:false, from:3, target:1, start:''},
-           coins:0, owned:[], pal:'mint', fx:'ceniza', plants:true, ash:true, bonusDay:'' };
+           coins:0, cw:{}, owned:[], pal:'mint', fx:'ceniza', plants:true, ash:true, bonusDay:'' };
 }
 function def(){ return { v:2, counts:{}, countsU:{}, log:[], buys:[], dealers:[], del:{}, settings:defSettings(), settingsU:0, updatedAt:0 }; }
 
@@ -72,14 +72,16 @@ function sanitize(d){
       rating: clamp(Math.round(num(x.rating))||0,0,5), paid: x.paid !== false, u: num(x.u)||0 };
   });
   if(d.del && typeof d.del === 'object') for(const [k,v] of Object.entries(d.del)) if(ID_RE.test(k) && num(v) > 0) o.del[k] = num(v);
-  const s = d.settings || {}, ds = defSettings();
+  const s = d.settings || {}, ds = defSettings(), cw = {};
+  if(s.cw && typeof s.cw === 'object') for(const k of Object.keys(s.cw).slice(0,8)){ const v = s.cw[k]; if(/^[a-z0-9]{6,16}$/.test(k) && Array.isArray(v)) cw[k] = [clamp(Math.round(num(v[0])),0,1e7), clamp(Math.round(num(v[1])),0,1e7)]; }
+  const cwBal = Object.values(cw).reduce((t, v) => t + v[0] - v[1], 0);
   o.settings = {
     dayCap: clamp(Math.round(num(s.dayCap))||ds.dayCap,1,50), weekCap: clamp(Math.round(num(s.weekCap))||ds.weekCap,1,300),
     moneyCap: clamp(num(s.moneyCap)||ds.moneyCap,1,100000), useNick: s.useNick !== false, hideMoney: !!s.hideMoney,
     discreet: !!s.discreet, themeChosen: !!s.themeChosen,
     theme: !s.themeChosen ? 'light' : ['auto','light','dark'].includes(s.theme) ? s.theme : 'light',
     gPerJoint: clamp(num(s.gPerJoint)||ds.gPerJoint,0.05,5), stockFrom: DAY_RE.test(s.stockFrom) ? s.stockFrom : '',
-    coins: clamp(Math.round(num(s.coins)),0,99999), owned: Array.isArray(s.owned) ? [...new Set(s.owned.map(x => String(x)).filter(x => /^[a-z]{2,12}$/.test(x)))].slice(0,40) : [],
+    cw, coins: Object.keys(cw).length ? clamp(cwBal,0,99999) : clamp(Math.round(num(s.coins)),0,99999), owned: Array.isArray(s.owned) ? [...new Set(s.owned.map(x => String(x)).filter(x => /^[a-z]{2,12}$/.test(x)))].slice(0,40) : [],
     pal: /^[a-z]{2,12}$/.test(s.pal) ? s.pal : 'mint', fx: /^[a-z]{2,12}$/.test(s.fx) ? s.fx : 'ceniza', plants: s.plants !== false, ash: s.ash !== false,
     bonusDay: DAY_RE.test(s.bonusDay) ? s.bonusDay : '',
     reduce: { on: !!(s.reduce && s.reduce.on), from: clamp(Math.round(num(s.reduce?.from))||3,1,50),
@@ -95,6 +97,7 @@ function writeJSON(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); return
 function load(){ const d = readJSON(LS) || readJSON(LS_BAK); return d ? sanitize(d) : def(); }
 
 let S = load();
+const DEV = (() => { try{ let d = localStorage.getItem('wt-dev'); if(!/^[a-z0-9]{6,16}$/.test(d || '')){ d = (Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-5)).replace(/[^a-z0-9]/g, 'x'); localStorage.setItem('wt-dev', d); } return d; }catch(e){ return 'nodev' + Math.floor(Math.random() * 9e5); } })();
 let SEC = readJSON(LS_SEC) || {};
 let SES = readJSON(LS_SES) || null;
 
@@ -840,6 +843,9 @@ function merge(a, b){
   o.log.reverse();
   const sa = a.settingsU||0, sb = b.settingsU||0;
   o.settings = JSON.parse(JSON.stringify(sb > sa ? b.settings : a.settings)); o.settingsU = Math.max(sa, sb);
+  // papelas: contador por dispositivo (solo crece) y compras unidas, así nada se pierde al sincronizar
+  const cwm = {}; for(const src of [a.settings, b.settings]) for(const [k, v] of Object.entries(src.cw || {})) if(Array.isArray(v)) cwm[k] = [Math.max(cwm[k]?.[0] || 0, +v[0] || 0), Math.max(cwm[k]?.[1] || 0, +v[1] || 0)];
+  o.settings.cw = cwm; o.settings.owned = [...new Set([...(a.settings.owned || []), ...(b.settings.owned || [])])];
   o.updatedAt = Math.max(a.updatedAt||0, b.updatedAt||0);
   return sanitize(o);
 }

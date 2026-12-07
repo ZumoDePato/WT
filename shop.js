@@ -240,8 +240,16 @@ function updateCoinUi(){
   $('coinN').textContent = S.settings.coins || 0;
   document.documentElement.dataset.pal = (S.settings.discreet ? 'mint' : (PALS.find(p => p.id === S.settings.pal) ? S.settings.pal : 'mint'));
 }
+/* papelas: cada dispositivo apunta lo ganado y lo gastado; el saldo es la suma de todos (se sincroniza sin perder nada) */
+function ensureCw(){
+  const st = S.settings; if(st.cw && st.cw[DEV]) return;
+  st.cw = { ...(st.cw || {}), [DEV]: [Object.keys(st.cw || {}).length ? 0 : (st.coins || 0), 0] }; calcCoins(); touchSettings();
+}
+function calcCoins(){ const st = S.settings; st.coins = Math.max(0, Math.min(99999, Object.values(st.cw || {}).reduce((t, v) => t + v[0] - v[1], 0))); }
+function coinsMove(n, i){ ensureCw(); S.settings.cw[DEV][i] += n; calcCoins(); }
+const coinsGain = n => coinsMove(n, 0), coinsSpend = n => coinsMove(n, 1);
 function addCoins(n){
-  S.settings.coins = Math.min(99999, (S.settings.coins || 0) + n); touchSettings(); updateCoinUi();
+  coinsGain(n); touchSettings(); updateCoinUi();
   const b = $('coinBtn'); b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump');
 }
 const LS_CD = 'wt-coinday';
@@ -250,7 +258,7 @@ function coinsTodayAdd(){ try{ localStorage.setItem(LS_CD, JSON.stringify({ d: t
 const blocked = () => ['veil','dlgVeil'].some(i => $(i).classList.contains('show')) || !$('gate').classList.contains('hidden') || !$('lock').classList.contains('hidden');
 
 function popCoin(){
-  if(document.hidden || blocked() || S.settings.discreet || S.settings.plants === false || coinsToday() >= 8 || document.querySelector('.coinpop')) return;
+  if(document.hidden || blocked() || S.settings.discreet || S.settings.plants === false || coinsToday() >= 25 || document.querySelector('.coinpop')) return;
   const left = Math.random() < .5, vh = innerHeight;
   const el = document.createElement('button'); el.className = 'coinpop ' + (left ? 'l' : 'r');
   el.style.top = Math.round(vh * (.28 + Math.random() * .42)) + 'px'; el.setAttribute('aria-label', 'Recoger papela');
@@ -266,8 +274,8 @@ function popCoin(){
     anim.onfinish = () => { el.remove(); addCoins(1); };
   };
 }
-(function loopPop(){ setTimeout(() => { popCoin(); loopPop(); }, 30000 + Math.random() * 40000); })();
-setTimeout(popCoin, 12000);
+(function loopPop(){ setTimeout(() => { popCoin(); loopPop(); }, 10000 + Math.random() * 15000); })();
+setTimeout(popCoin, 5000);
 
 function dailyBonus(){
   const s = S.settings, y = key(addDays(today(), -1));
@@ -317,10 +325,10 @@ function celebrate(it, rect){
 }
 function openPack(rect){
   const s = S.settings; if((s.coins || 0) < PACK) return;
-  s.coins -= PACK;
+  coinsSpend(PACK);
   const r = rollRarity(), pool = STRAINS.filter(x => x.r === r), it = pool[Math.floor(Math.random() * pool.length)];
   const dup = (s.owned || []).includes(it.id), fund = RFUND[it.r];
-  if(dup) s.coins += fund; else s.owned = [...new Set([...(s.owned || []), it.id])];
+  if(dup) coinsGain(fund); else s.owned = [...new Set([...(s.owned || []), it.id])];
   touchSettings(); updateCoinUi();
   const pg = { c:'transparent', r:'rgba(80,150,255,.8)', e:'rgba(170,110,255,.9)', l:'rgba(255,210,70,.95)' }[it.r], wait = REDUCE ? 0 : { c:1000, r:1100, e:1500, l:1900 }[it.r];
   const { ov } = fxOverlay(`<div class="pack" style="--pg:${pg}">${cepaLeaf(110, 'e')}<span>WT</span></div>`, 0, () => renderShop()); ov.dataset.ready = '0';
@@ -381,7 +389,7 @@ $('tab-shop').addEventListener('click', e => {
   const b = e.target.closest('[data-buy],[data-eq]'); if(!b) return;
   const rect = b.getBoundingClientRect(), buy = b.dataset.buy, [kind, id] = (buy || b.dataset.eq).split(':'), list = kind === 'pal' ? PALS : FXS, it = list.find(x => x.id === id); if(!it) return;
   const s = S.settings;
-  if(buy){ if((s.coins || 0) < it.price) return; s.coins -= it.price; s.owned = [...new Set([...(s.owned || []), id])]; }
+  if(buy){ if((s.coins || 0) < it.price) return; coinsSpend(it.price); s.owned = [...new Set([...(s.owned || []), id])]; }
   if(kind === 'pal') s.pal = id; else s.fx = id;
   touchSettings(); applyLook(); updateCoinUi(); WTfx.update(cnt(key(sel))); renderShop();
   $('tab-shop').querySelector('.shopbal b').animate([{ transform: 'scale(1.4)' }, { transform: 'scale(1)' }], { duration: 300 });
@@ -389,4 +397,4 @@ $('tab-shop').addEventListener('click', e => {
 });
 $('tab-shop').addEventListener('click', e => { const b = e.target.closest('[data-pack]'); if(b && !b.disabled) openPack(b.getBoundingClientRect()); });
 $('coinBtn').onclick = () => switchTab('shop');
-updateCoinUi(); dailyBonus(); WTfx.update(cnt(key(sel)));
+ensureCw(); updateCoinUi(); dailyBonus(); WTfx.update(cnt(key(sel)));
