@@ -251,8 +251,11 @@ nav.tabs svg{width:22px;height:22px}
 #gate .m2{right:8%;top:40%;width:42px;transform:rotate(30deg);animation-delay:-3s}
 #gate .m3{left:12%;bottom:14%;width:46px;transform:rotate(18deg);animation-delay:-1.5s}
 @keyframes gfloat{50%{translate:0 -12px}}
-#gate .hero{position:relative;width:190px;height:190px;border-radius:50%;display:grid;place-items:center;background:var(--card);box-shadow:0 18px 50px color-mix(in srgb,var(--g1) 30%,transparent),inset 0 0 0 6px color-mix(in srgb,var(--g1) 14%,transparent);animation:gfloat 5s ease-in-out infinite}
-#gate .hero img{width:150px;height:150px;object-fit:contain}
+#gate .hero{position:relative;width:230px;height:230px;border-radius:50%;display:grid;place-items:center;background:var(--card);box-shadow:0 18px 50px color-mix(in srgb,var(--g1) 30%,transparent),inset 0 0 0 6px color-mix(in srgb,var(--g1) 14%,transparent);animation:gfloat 5s ease-in-out infinite}
+#gate .hero img{position:relative;width:196px;height:auto;object-fit:contain;filter:drop-shadow(0 8px 10px rgba(10,40,12,.28))}
+#gate .hero .ring{position:absolute;inset:-14px;border-radius:50%;border:2px dashed color-mix(in srgb,var(--g1) 35%,transparent);animation:gspin 40s linear infinite}
+#gate .hero::after{content:'';position:absolute;inset:-40px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--leaf) 28%,transparent),transparent 65%);z-index:-1}
+@keyframes gspin{to{transform:rotate(360deg)}}
 #gate h1{position:relative;margin:26px 0 4px;font-size:46px;letter-spacing:.04em;color:var(--g1)}
 #gate p{position:relative;margin:0 0 30px;color:var(--muted);max-width:280px;font-size:17px;line-height:1.35}
 #gate .gbtn{position:relative;flex:none;width:100%;max-width:320px;height:58px;padding:0 20px;border-radius:99px;font-size:18px;font-weight:700;margin-top:12px}
@@ -344,7 +347,7 @@ nav.tabs svg{width:22px;height:22px}
 <div id="gate" class="hidden" data-theme="dark">
   <i class="blob b1"></i><i class="blob b2"></i><i class="blob b3"></i>
   <img class="mini m1" src="img/joint-v2.webp" alt=""><img class="mini m2" src="img/joint-v2.webp" alt=""><img class="mini m3" src="img/joint-v2.webp" alt="">
-  <div class="hero"><img src="img/logo-leaf3d.webp" alt=""></div>
+  <div class="hero"><i class="ring"></i><img src="img/logo-leaf3d-hd.webp" alt="" decoding="async" loading="lazy"></div>
   <h1 id="gateName">WT</h1>
   <p id="gateSub">Tu cuenta guarda todo por ti. Cuenta tus porros sin perder nada.</p>
   <button class="gbtn ok-b" id="gLogin">Entrar</button>
