@@ -950,8 +950,8 @@ function renderAll(){
 
 /* ---------- pantalla de inicio ---------- */
 const LS_GATE = 'wt-gate';
-function gateOn(){ $('gate').classList.remove('hidden'); }
-function gateOff(){ $('gate').classList.add('hidden'); try{ localStorage.setItem(LS_GATE, '1'); }catch(e){} }
+function gateOn(){ $('gate').classList.remove('hidden'); $('themeColor').setAttribute('content', '#0F1A10'); }
+function gateOff(){ $('gate').classList.add('hidden'); applyLook(); try{ localStorage.setItem(LS_GATE, '1'); }catch(e){} }
 $('gLogin').onclick = () => accountForm('login');
 $('gSignup').onclick = () => accountForm('signup');
 $('gSkip').onclick = gateOff;
