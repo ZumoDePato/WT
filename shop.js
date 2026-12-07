@@ -29,39 +29,34 @@ window.WTfx = (() => {
   const puffDark = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.drawImage(puff, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#aaa7a2'; g.fillRect(0, 0, 64, 64); return c; })();
   let smokeT = 0, smokeIn = 0;
   function stepSmoke(t, dt){ smokeT += dt; const on = smokeOn() && tipP; smokeIn = Math.max(0, Math.min(1, smokeIn + (on ? dt / 1.2 : -dt / .6))); if(on) smoke.length = 1; else if(!smokeIn) smoke.length = 0; }
-  // humo ilustrado: cintas en S, de borde definido, que ondulan despacio
-  const STR = [ { L: 100, amp: 15, f: .042, sp: .28, ph: 0,   w: 15, dx: 2 },
-                { L: 72,  amp: 11, f: .05,  sp: .34, ph: 2.3, w: 10, dx: 9 },
-                { L: 44,  amp: 7,  f: .07,  sp: .4,  ph: 4.2, w: 6,  dx: -4 } ];
+  // humo realista: hilo fino que sube recto, se vuelve turbulento, se abre y se desvanece
+  const STR = [ { L: 105, amp: 10, f: .05, sp: .22, ph: 0,   w: 1.6, a: 1,   dx: 1 },
+                { L: 85,  amp: 8,  f: .06, sp: .27, ph: 2.4, w: 1.2, a: .7,  dx: 6 },
+                { L: 60,  amp: 6,  f: .08, sp: .31, ph: 4.4, w: 1,   a: .55, dx: -4 } ];
   function drawSmoke(){
     const tp = tipP; if(!tp || !smokeIn) return;
-    const dk = dark(), t = smokeT, A = smokeIn;
-    const fill = dk ? [205,205,198] : [214,211,206], edge = dk ? [170,170,164] : [186,182,177], hi = dk ? [235,235,230] : [246,244,241];
+    const dk = dark(), t = smokeT, A = smokeIn, col = dk ? '225,228,222' : '150,150,146';
+    cx.save(); cx.lineCap = 'round'; cx.lineJoin = 'round';
     for(const st of STR){
-      const N = 26, L = st.L * (.92 + .08 * Math.sin(t * .4 + st.ph)), pts = [];
+      const N = 36, L = st.L * (.9 + .1 * Math.sin(t * .23 + st.ph)), P = [];
       for(let i = 0; i <= N; i++){
-        const k = i / N, y = tp.y - 3 - k * L;
-        const x = tp.x + st.dx * k + Math.sin(k * L * st.f - t * st.sp * 2 + st.ph) * st.amp * Math.pow(k, .8) + Math.sin(t * .3 + st.ph) * 3 * k;
-        const w = st.w * Math.sin(Math.PI * Math.min(1, k * 1.08)) * (k < .15 ? .45 + k * 3.6 : 1) * (1 - k * .35);
-        pts.push([x, y, Math.max(.3, w)]);
+        const k = i / N, turb = Math.max(0, k - .22) / .78;      // abajo casi recto, arriba turbulento
+        const x = tp.x + st.dx * k
+          + Math.sin(k * L * st.f - t * st.sp * 2 + st.ph) * st.amp * turb
+          + Math.sin(k * L * st.f * 2.7 - t * st.sp * 3.1 + st.ph * 1.7) * st.amp * .35 * turb * turb
+          + Math.sin(t * .17 + st.ph) * 4 * k;
+        P.push([x, tp.y - 2 - k * L, k]);
       }
-      const L1 = [], R1 = [];
-      for(let i = 0; i <= N; i++){ const p = pts[i], q = pts[Math.min(N, i + 1)], o = pts[Math.max(0, i - 1)];
-        let nx = -(q[1] - o[1]), ny = q[0] - o[0]; const m = Math.hypot(nx, ny) || 1; nx /= m; ny /= m;
-        L1.push([p[0] + nx * p[2] / 2, p[1] + ny * p[2] / 2]); R1.push([p[0] - nx * p[2] / 2, p[1] - ny * p[2] / 2]); }
-      const g = cx.createLinearGradient(0, tp.y, 0, tp.y - L);
-      const al = (dk ? .55 : .95) * A;
-      g.addColorStop(0, `rgba(${fill},${al * .55})`); g.addColorStop(.18, `rgba(${fill},${al})`); g.addColorStop(.7, `rgba(${fill},${al * .8})`); g.addColorStop(1, `rgba(${fill},0)`);
-      cx.beginPath(); cx.moveTo(L1[0][0], L1[0][1]);
-      for(const p of L1) cx.lineTo(p[0], p[1]); for(let i = R1.length - 1; i >= 0; i--) cx.lineTo(R1[i][0], R1[i][1]);
-      cx.closePath(); cx.fillStyle = g; cx.fill();
-      const ge = cx.createLinearGradient(0, tp.y, 0, tp.y - L); ge.addColorStop(0, `rgba(${edge},${.5 * A})`); ge.addColorStop(1, `rgba(${edge},0)`);
-      cx.strokeStyle = ge; cx.lineWidth = 1; cx.lineJoin = 'round'; cx.stroke();
-      // brillo interior
-      const gh = cx.createLinearGradient(0, tp.y, 0, tp.y - L); gh.addColorStop(0, `rgba(${hi},0)`); gh.addColorStop(.3, `rgba(${hi},${.8 * A})`); gh.addColorStop(1, `rgba(${hi},0)`);
-      cx.beginPath(); for(let i = 3; i < N - 2; i++){ const p = pts[i], q = L1[i]; const x = p[0] + (q[0] - p[0]) * .35, y = p[1] + (q[1] - p[1]) * .35; i === 3 ? cx.moveTo(x, y) : cx.lineTo(x, y); }
-      cx.strokeStyle = gh; cx.lineWidth = Math.max(1, st.w * .18); cx.lineCap = 'round'; cx.stroke();
+      const path = () => { cx.beginPath(); cx.moveTo(P[0][0], P[0][1]); for(let i = 1; i < N; i++){ const mx = (P[i][0] + P[i + 1][0]) / 2, my = (P[i][1] + P[i + 1][1]) / 2; cx.quadraticCurveTo(P[i][0], P[i][1], mx, my); } };
+      const y0 = tp.y, y1 = tp.y - L, k = A * st.a * (dk ? .8 : 1);
+      // capas: halo ancho difuso (más arriba), cuerpo medio, hilo fino (más abajo)
+      for(const [w, al, stops, blur] of [[st.w * 9, .05, [0, .15, .55, 1], 10], [st.w * 3.6, .1, [0, .2, .5, .95], 4], [st.w, .3, [0, .06, .35, .85], 1.2]]){
+        const g = cx.createLinearGradient(0, y0, 0, y1);
+        g.addColorStop(stops[0], `rgba(${col},0)`); g.addColorStop(stops[1], `rgba(${col},${al * k})`); g.addColorStop(stops[2], `rgba(${col},${al * k * .8})`); g.addColorStop(stops[3], `rgba(${col},0)`);
+        cx.shadowColor = `rgba(${col},${al * k})`; cx.shadowBlur = blur; cx.strokeStyle = g; cx.lineWidth = w; path(); cx.stroke();
+      }
     }
+    cx.restore();
   }
 
   const dark = () => document.documentElement.dataset.theme === 'dark';
