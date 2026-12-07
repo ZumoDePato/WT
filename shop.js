@@ -30,27 +30,31 @@ window.WTfx = (() => {
   let smokeT = 0, smokeIn = 0;
   function stepSmoke(t, dt){ smokeT += dt; const on = smokeOn() && tipP; smokeIn = Math.max(0, Math.min(1, smokeIn + (on ? dt / 1.2 : -dt / .6))); if(on) smoke.length = 1; else if(!smokeIn) smoke.length = 0; }
   // humo realista: hilo fino que sube recto, se vuelve turbulento, se abre y se desvanece
-  const STR = [ { L: 105, amp: 10, f: .05, sp: .22, ph: 0,   w: 1.6, a: 1,   dx: 1 },
-                { L: 85,  amp: 8,  f: .06, sp: .27, ph: 2.4, w: 1.2, a: .7,  dx: 6 },
-                { L: 60,  amp: 6,  f: .08, sp: .31, ph: 4.4, w: 1,   a: .55, dx: -4 } ];
+  const STR = [ { L: 110, amp: 15, f: .045, sp: .22, ph: 0,   w: 1.7, a: 1,   dx: 4 },
+                { L: 92,  amp: 13, f: .055, sp: .26, ph: 2.4, w: 1.4, a: .8,  dx: 18 },
+                { L: 78,  amp: 11, f: .065, sp: .3,  ph: 4.4, w: 1.2, a: .7,  dx: -12 },
+                { L: 55,  amp: 8,  f: .08,  sp: .34, ph: 1.2, w: 1,   a: .5,  dx: 9 } ];
   function drawSmoke(){
     const tp = tipP; if(!tp || !smokeIn) return;
-    const dk = dark(), t = smokeT, A = smokeIn, col = dk ? '225,228,222' : '150,150,146';
+    const dk = dark(), t = smokeT, A = smokeIn, col = dk ? '232,236,232' : '176,180,184';
     cx.save(); cx.lineCap = 'round'; cx.lineJoin = 'round';
+    const hz = cx.createRadialGradient(tp.x, tp.y - 2, 0, tp.x, tp.y - 2, 13);
+    hz.addColorStop(0, `rgba(${col},${(dk ? .16 : .22) * A})`); hz.addColorStop(1, `rgba(${col},0)`);
+    cx.fillStyle = hz; cx.fillRect(tp.x - 14, tp.y - 16, 28, 28);
     for(const st of STR){
       const N = 36, L = st.L * (.9 + .1 * Math.sin(t * .23 + st.ph)), P = [];
       for(let i = 0; i <= N; i++){
         const k = i / N, turb = Math.max(0, k - .22) / .78;      // abajo casi recto, arriba turbulento
-        const x = tp.x + st.dx * k
+        const x = tp.x - 1 + st.dx * k * k
           + Math.sin(k * L * st.f - t * st.sp * 2 + st.ph) * st.amp * turb
           + Math.sin(k * L * st.f * 2.7 - t * st.sp * 3.1 + st.ph * 1.7) * st.amp * .35 * turb * turb
           + Math.sin(t * .17 + st.ph) * 4 * k;
-        P.push([x, tp.y - 2 - k * L, k]);
+        P.push([x, tp.y + 1 - k * L, k]);
       }
       const path = () => { cx.beginPath(); cx.moveTo(P[0][0], P[0][1]); for(let i = 1; i < N; i++){ const mx = (P[i][0] + P[i + 1][0]) / 2, my = (P[i][1] + P[i + 1][1]) / 2; cx.quadraticCurveTo(P[i][0], P[i][1], mx, my); } };
       const y0 = tp.y, y1 = tp.y - L, k = A * st.a * (dk ? .8 : 1);
       // capas: halo ancho difuso (más arriba), cuerpo medio, hilo fino (más abajo)
-      for(const [w, al, stops, blur] of [[st.w * 9, .05, [0, .15, .55, 1], 10], [st.w * 3.6, .1, [0, .2, .5, .95], 4], [st.w, .3, [0, .06, .35, .85], 1.2]]){
+      for(const [w, al, stops, blur] of [[st.w * 14, .035, [0, .2, .6, 1], 14], [st.w * 5, .075, [0, .14, .5, .95], 5], [st.w, .24, [0, .03, .3, .8], 1.2]]){
         const g = cx.createLinearGradient(0, y0, 0, y1);
         g.addColorStop(stops[0], `rgba(${col},0)`); g.addColorStop(stops[1], `rgba(${col},${al * k})`); g.addColorStop(stops[2], `rgba(${col},${al * k * .8})`); g.addColorStop(stops[3], `rgba(${col},0)`);
         cx.shadowColor = `rgba(${col},${al * k})`; cx.shadowBlur = blur; cx.strokeStyle = g; cx.lineWidth = w; path(); cx.stroke();
