@@ -136,7 +136,7 @@ const lvl = (n, cap) => n <= 0 ? '' : n < cap ? 'ok' : n === cap ? 'warn' : 'ove
 /* ---------- imágenes ---------- */
 function jointImg(kind, style){
   if(S.settings.discreet) return `<span class="dot ${kind==='ghost'?'ghost':''}"></span>`;
-  const src = kind === 'lit' ? 'img/joint-lit.webp' : kind === 'off' ? 'img/joint-off.webp' : kind === 'stub' ? 'img/joint-stub.webp' : 'img/joint.webp';
+  const src = kind === 'lit' ? 'img/joint-lit-v2.webp' : kind === 'off' ? 'img/joint-off-v2.webp' : kind === 'stub' ? 'img/joint-stub.webp' : 'img/joint-v2.webp';
   return `<img class="joint ${kind==='lit'?'jl':''}" src="${src}" alt="" draggable="false" style="${style||''}">`;
 }
 function pileHtml(n, isToday){
@@ -212,7 +212,7 @@ function renderTracker(){
   for(let i=0;i<7;i++){
     const d = addDays(ws,i), dk = key(d), c = cnt(dk); wt += c;
     const fut = dk > tk;
-    wh += `<div><div class="wd">${names[i]}</div><button class="wcell ${lvl(c,capFor(dk))} ${dk===k?'sel':''} ${dk===tk?'today':''} ${fut?'future':''}" data-day="${dk}" ${fut?'disabled':''} aria-label="${fmt(d,{weekday:'long',day:'numeric'})}: ${c}">${c||''}</button>${c ? (S.settings.discreet ? '<span class="wdot"></span>' : '<img class="wj" src="img/joint.webp" alt="">') : ''}</div>`;
+    wh += `<div><div class="wd">${names[i]}</div><button class="wcell ${lvl(c,capFor(dk))} ${dk===k?'sel':''} ${dk===tk?'today':''} ${fut?'future':''}" data-day="${dk}" ${fut?'disabled':''} aria-label="${fmt(d,{weekday:'long',day:'numeric'})}: ${c}">${c||''}</button>${c ? (S.settings.discreet ? '<span class="wdot"></span>' : '<img class="wj" src="img/joint-v2.webp" alt="">') : ''}</div>`;
   }
   $('week').innerHTML = wh;
   const thisWeek = key(ws) === key(monday(today()));
@@ -308,7 +308,7 @@ function renderBuys(){
     </div>`;
   };
   let h = '';
-  if(!S.buys.length) h = `<div class="empty">${S.settings.discreet?'':'<img src="img/joint.webp" alt="">'}Aún no has apuntado nada</div>`;
+  if(!S.buys.length) h = `<div class="empty">${S.settings.discreet?'':'<img src="img/joint-v2.webp" alt="">'}Aún no has apuntado nada</div>`;
   if(pend.length) h += '<div class="sec">Pendiente de pagar</div>' + pend.map(card).join('');
   if(done.length) h += '<div class="sec">Pagado</div>' + done.map(card).join('');
   $('buyList').innerHTML = h;
@@ -356,7 +356,7 @@ function buyForm(b){
 /* ---------- DEALERS ---------- */
 function renderDealers(){
   $('addDealer').textContent = W().addDealer;
-  if(!S.dealers.length){ $('dealerList').innerHTML = `<div class="empty">${S.settings.discreet?'':'<img src="img/joint.webp" alt="">'}Añade tus ${esc(W().dealers)} para puntuarlos</div>`; return; }
+  if(!S.dealers.length){ $('dealerList').innerHTML = `<div class="empty">${S.settings.discreet?'':'<img src="img/joint-v2.webp" alt="">'}Añade tus ${esc(W().dealers)} para puntuarlos</div>`; return; }
   const list = [...S.dealers].sort((a,b) => (b.rating||0) - (a.rating||0) || dealerLabel(a).localeCompare(dealerLabel(b)));
   $('dealerList').innerHTML = list.map(d => {
     const buys = S.buys.filter(b => b.dealer === d.id);
