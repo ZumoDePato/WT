@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#E9F4DF">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Weed Tracker">
@@ -16,6 +16,9 @@
   --r:26px;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{touch-action:manipulation;-webkit-text-size-adjust:100%}
+body{-webkit-user-select:none;user-select:none}
+input,textarea,select{font-size:18px!important;-webkit-user-select:text;user-select:text}
 html,body{margin:0;background:var(--bg);color:var(--g2);
   font-family:"Fredoka",ui-rounded,"SF Pro Rounded","Nunito",system-ui,sans-serif}
 body{padding:env(safe-area-inset-top) 0 calc(110px + env(safe-area-inset-bottom))}
@@ -552,6 +555,10 @@ document.querySelector('nav.tabs').onclick = e => {
   $('hdrSub').textContent = SUBS[b.dataset.tab];
   renderAll(); window.scrollTo({top:0});
 };
+
+/* sin zoom en iOS (Safari ignora user-scalable=no) */
+['gesturestart','gesturechange','gestureend'].forEach(ev => document.addEventListener(ev, e => e.preventDefault(), {passive:false}));
+document.addEventListener('touchmove', e => { if(e.touches.length > 1) e.preventDefault(); }, {passive:false});
 
 function renderAll(){ renderTracker(); renderBuys(); renderDealers(); }
 renderAll();
