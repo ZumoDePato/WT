@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src https://identitytoolkit.googleapis.com">
+<meta name="theme-color" content="#E9F4DF" id="themeColor">
+<title>WT · Nueva contraseña</title>
+<link rel="icon" href="img/icon-192.png">
+<style>
+:root{--bg:#E9F4DF;--card:#fff;--g1:#2F7D32;--g2:#1B4D1E;--leaf:#7CC24A;--mint:#D3EBC2;--muted:#5E7C56;--text:#1B4D1E;--over:#D9442F;--overbg:#F9CFC7;
+ --font:ui-rounded,"SF Pro Rounded","Nunito","Varela Round","Segoe UI",system-ui,sans-serif}
+[data-theme="dark"]{--bg:#0F1A10;--card:#18281A;--g1:#4FAF4A;--g2:#0C2A0F;--mint:#22381F;--muted:#9DB592;--text:#E3F2D9;--overbg:#4C1F19}
+html[data-pal="purple"]{--bg:#F0E9F7;--g1:#6B3FA0;--g2:#3F2166;--leaf:#A678D8;--mint:#E0D2F0;--muted:#7A6492;--text:#3F2166}
+html[data-pal="purple"][data-theme="dark"]{--bg:#17101F;--card:#231833;--g1:#A678D8;--mint:#33244A;--muted:#B7A3CF;--text:#EBDDFA}
+html[data-pal="sunset"]{--bg:#FBEBDD;--g1:#D2601F;--g2:#7A2E0B;--leaf:#F59A4D;--mint:#F7D8BC;--muted:#A06A47;--text:#7A2E0B}
+html[data-pal="sunset"][data-theme="dark"]{--bg:#1F130C;--card:#2F1D12;--g1:#F08A3E;--mint:#4A2D1A;--muted:#D1A887;--text:#FBE4D0}
+html[data-pal="ocean"]{--bg:#E1EFF8;--g1:#1F6FA8;--g2:#0F3F66;--leaf:#5BB0E0;--mint:#C5DFF0;--muted:#56829E;--text:#0F3F66}
+html[data-pal="ocean"][data-theme="dark"]{--bg:#0C1620;--card:#142636;--g1:#4DA6DF;--mint:#1D3A52;--muted:#8FB3CC;--text:#D9EDFA}
+html[data-pal="gold"]{--bg:#F8F0D8;--g1:#B07D0C;--g2:#5E4204;--leaf:#E2B33A;--mint:#F0E2B0;--muted:#8F7633;--text:#5E4204}
+html[data-pal="gold"][data-theme="dark"]{--bg:#1A1507;--card:#2A210C;--g1:#E6B93C;--mint:#463818;--muted:#C9B26B;--text:#FBEFC8}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%;touch-action:manipulation}
+body{margin:0;min-height:100vh;min-height:100dvh;font-family:var(--font);color:var(--text);display:flex;align-items:center;justify-content:center;padding:28px 20px calc(28px + env(safe-area-inset-bottom));overflow:hidden;position:relative;
+ background:radial-gradient(120% 70% at 50% 0%,color-mix(in srgb,var(--g1) 28%,var(--bg)) 0%,var(--bg) 62%),var(--bg)}
+.blob{position:fixed;border-radius:50%;background:var(--g1);opacity:.10;animation:drift 9s ease-in-out infinite alternate;pointer-events:none}
+.b1{width:260px;height:260px;left:-90px;top:52%}.b2{width:190px;height:190px;right:-70px;top:10%;animation-delay:-4s}.b3{width:120px;height:120px;right:10%;bottom:-40px;animation-delay:-2s}
+@keyframes drift{to{transform:translate(14px,-18px) scale(1.06)}}
+main{position:relative;width:100%;max-width:400px;text-align:center}
+.logo{width:150px;height:150px;border-radius:50%;margin:0 auto 6px;display:grid;place-items:center;background:var(--card);box-shadow:0 14px 40px color-mix(in srgb,var(--g1) 30%,transparent),inset 0 0 0 5px color-mix(in srgb,var(--g1) 14%,transparent);animation:float 5s ease-in-out infinite}
+.logo img{width:124px;height:auto;filter:drop-shadow(0 6px 8px rgba(10,40,12,.25))}
+@keyframes float{50%{transform:translateY(-8px)}}
+h1{margin:14px 0 2px;font-size:30px;line-height:1.1}
+.sub{margin:0 0 22px;color:var(--muted);font-size:17px;line-height:1.35}
+.card{background:var(--card);border-radius:28px;padding:20px 18px 18px;box-shadow:0 4px 0 var(--mint),0 18px 40px rgba(20,60,20,.10);text-align:left}
+label{display:block;font-size:14px;color:var(--muted);margin:0 6px 6px;font-weight:600}
+.f{position:relative}
+input{width:100%;font:inherit;font-size:18px;color:var(--text);background:var(--bg);border:2px solid transparent;border-radius:99px;padding:15px 52px 15px 20px;outline:none;transition:border-color .15s}
+input:focus{border-color:var(--leaf)}
+.eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:42px;height:42px;border:0;border-radius:50%;background:none;color:var(--muted);cursor:pointer;display:grid;place-items:center}
+.eye svg{width:22px;height:22px}
+.meter{display:flex;gap:6px;margin:12px 8px 4px}.meter i{flex:1;height:6px;border-radius:9px;background:var(--mint);transition:background .2s}
+.meter.s1 i:nth-child(-n+1){background:#E5603F}.meter.s2 i:nth-child(-n+2){background:#F2B230}.meter.s3 i:nth-child(-n+3){background:var(--leaf)}.meter.s4 i{background:var(--g1)}
+.hint{margin:6px 8px 14px;font-size:13.5px;color:var(--muted);min-height:18px}
+.err{background:var(--overbg);color:var(--over);border-radius:18px;padding:11px 14px;margin:0 0 12px;font-size:15px}
+.btn{display:block;width:100%;height:58px;border:0;border-radius:99px;background:var(--g1);color:#fff;font:inherit;font-size:18px;font-weight:700;cursor:pointer;box-shadow:0 10px 24px color-mix(in srgb,var(--g1) 40%,transparent);transition:transform .12s}
+.btn:active{transform:scale(.96)}.btn:disabled{opacity:.55;cursor:default}
+a.btn{display:flex;align-items:center;justify-content:center;text-decoration:none}
+.center{text-align:center}
+.big{font-size:54px;margin:2px 0 8px}
+.card p{margin:0 6px 16px;color:var(--muted);font-size:16px;line-height:1.4}
+.hidden{display:none!important}
+.spin{width:44px;height:44px;border-radius:50%;border:5px solid var(--mint);border-top-color:var(--g1);margin:14px auto;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.pop{animation:pop .5s cubic-bezier(.3,1.7,.5,1)}@keyframes pop{from{transform:scale(.4);opacity:0}}
+</style>
+</head>
+<body>
+<i class="blob b1"></i><i class="blob b2"></i><i class="blob b3"></i>
+<main>
+  <div class="logo"><img src="img/logo-leaf3d.webp" alt=""></div>
+  <h1>WT</h1>
+  <p class="sub" id="sub">Un momento…</p>
+
+  <section class="card center" id="vLoad"><div class="spin"></div><p>Comprobando el enlace…</p></section>
+
+  <section class="card hidden" id="vForm">
+    <form id="form" autocomplete="on">
+      <input type="email" id="user" autocomplete="username" class="hidden" tabindex="-1" aria-hidden="true">
+      <label for="pw">Nueva contraseña</label>
+      <div class="f"><input id="pw" type="password" autocomplete="new-password" autocapitalize="off" spellcheck="false" placeholder="Mínimo 8 caracteres">
+        <button type="button" class="eye" id="eye" aria-label="Mostrar contraseña"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+      <div class="meter" id="meter"><i></i><i></i><i></i><i></i></div>
+      <div class="hint" id="hint">Usa 8 o más caracteres. Mejor si mezclas letras y números.</div>
+      <div class="err hidden" id="err"></div>
+      <button class="btn" id="go" type="submit">Guardar contraseña</button>
+    </form>
+  </section>
+
+  <section class="card center hidden" id="vDone">
+    <div class="big pop">✅</div>
+    <p><b style="color:var(--text);font-size:19px">¡Contraseña cambiada!</b><br>Ya puedes entrar en WT con la nueva. Tus datos siguen como estaban.</p>
+    <a class="btn" href="./">Abrir WT</a>
+  </section>
+
+  <section class="card center hidden" id="vBad">
+    <div class="big">🌫️</div>
+    <p><b style="color:var(--text);font-size:19px" id="badT">Enlace no válido</b><br><span id="badM">Ya se ha usado o ha caducado. Pide otro desde la app: Entrar → «¿Has olvidado la contraseña?».</span></p>
+    <a class="btn" href="./">Volver a WT</a>
+  </section>
+</main>
+<script src="reset.js"></script>
+</body>
+</html>
