@@ -149,7 +149,8 @@ function pileHtml(n, isToday){
   if(extra) h += `<span class="more">+${extra}</span>`;
   return h;
 }
-const leafSvg = on => `<svg class="${on?'':'off'}" aria-hidden="true"><use href="#leaf"/></svg>`;
+const leafSvg = on => `<img class="lf ${on?'':'off'}" src="img/leaf-rate.webp" alt="" draggable="false">`;
+function popLeaves(el){ if(!el) return; el.querySelectorAll('.lf:not(.off)').forEach((x,i) => { x.style.animationDelay = (i*45)+'ms'; x.classList.add('pop'); }); }
 function leaves(n, attr, small){
   let h = `<div class="leaves ${small?'sm':''}" ${attr?'role="radiogroup" aria-label="Nota"':''}>`;
   for(let i=1;i<=5;i++) h += attr ? `<button type="button" ${attr}="${i}" aria-label="${i} de 5">${leafSvg(i<=n)}</button>` : leafSvg(i<=n);
@@ -333,7 +334,7 @@ function buyForm(b){
     <div class="btns">${isNew ? '<button class="no-b" data-close>Cancelar</button>' : '<button class="del-b" id="fDel">Borrar</button>'}<button class="ok-b" id="fSave">Guardar</button></div>
   `);
   $('fType').onclick = e => { const c = e.target.closest('[data-t]'); if(!c) return; f.type = c.dataset.t; [...$('fType').children].forEach(x => x.classList.toggle('on', x===c)); };
-  $('fRate').onclick = e => { const r = e.target.closest('[data-r]'); if(!r) return; f.rating = +r.dataset.r === f.rating ? 0 : +r.dataset.r; $('fRate').innerHTML = leaves(f.rating,'data-r'); };
+  $('fRate').onclick = e => { const r = e.target.closest('[data-r]'); if(!r) return; f.rating = +r.dataset.r === f.rating ? 0 : +r.dataset.r; $('fRate').innerHTML = leaves(f.rating,'data-r'); popLeaves($('fRate')); };
   $('fPaid').onclick = () => { f.paid = !f.paid; $('fPaid').querySelector('.sw').classList.toggle('on', f.paid); };
   $('fSave').onclick = () => {
     const a = num($('fAmount').value), g = num($('fGrams').value), dt = $('fDate').value;
@@ -371,7 +372,7 @@ function renderDealers(){
 }
 $('dealerList').onclick = e => {
   const r = e.target.closest('[data-r]'), box = e.target.closest('[data-rate-d]');
-  if(r && box){ const d = dealerById(box.dataset.rateD); if(d){ d.rating = +r.dataset.r === d.rating ? 0 : +r.dataset.r; d.u = Date.now(); save(); renderDealers(); } return; }
+  if(r && box){ const d = dealerById(box.dataset.rateD); if(d){ d.rating = +r.dataset.r === d.rating ? 0 : +r.dataset.r; d.u = Date.now(); save(); renderDealers(); popLeaves(document.querySelector(`[data-rate-d="${CSS.escape(d.id)}"]`)); } return; }
   const ed = e.target.closest('[data-edit]');
   if(ed) dealerForm(dealerById(ed.dataset.edit));
 };
@@ -392,7 +393,7 @@ function dealerForm(d){
     <div class="btns">${isNew ? '<button class="no-b" data-close>Cancelar</button>' : '<button class="del-b" id="dDel">Borrar</button>'}<button class="ok-b" id="dSave">Guardar</button></div>
   `);
   $('dTypes').onclick = e => { const c = e.target.closest('[data-t]'); if(!c) return; const t = c.dataset.t; f.types = f.types.includes(t) ? f.types.filter(x => x!==t) : [...f.types, t]; c.classList.toggle('on'); };
-  $('dRate').onclick = e => { const r = e.target.closest('[data-r]'); if(!r) return; f.rating = +r.dataset.r === f.rating ? 0 : +r.dataset.r; $('dRate').innerHTML = leaves(f.rating,'data-r'); };
+  $('dRate').onclick = e => { const r = e.target.closest('[data-r]'); if(!r) return; f.rating = +r.dataset.r === f.rating ? 0 : +r.dataset.r; $('dRate').innerHTML = leaves(f.rating,'data-r'); popLeaves($('dRate')); };
   $('dSave').onclick = () => {
     f.nick = str($('dNick').value.trim(),40); f.name = str($('dName').value.trim(),60); f.zone = str($('dZone').value.trim(),60); f.note = str($('dNote').value.trim(),500);
     if(!f.nick && !f.name){ $('dErr').textContent = 'Ponle al menos un apodo'; $('dErr').classList.remove('hidden'); $('dNick').focus(); return; }
