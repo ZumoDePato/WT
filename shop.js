@@ -53,9 +53,10 @@ window.WTfx = (() => {
       let tx = W * (.3 + Math.random() * .4);
       for(let k = 0; k < 8; k++){ const c = Math.floor(Math.random() * cols); if(T[c] > H[c] + .5){ tx = c * COL; break; } }
       const x0 = tp ? tp.x + (Math.random() - .5) * 5 : tx, y0 = tp ? tp.y + Math.random() * 4 : pileTop + Math.random() * 24;
-      const fall = Math.max(.5, (HH - y0 - 10) / 105), chunk = Math.random() < (chunky ? .3 : .1);
+      const fall = Math.max(.5, (HH - y0 - 10) / 90), chunk = Math.random() < (chunky ? .3 : .1);
       const p = { x: x0, y: y0, vx: Math.max(-60, Math.min(60, (tx - x0) / fall)) + (Math.random() - .5) * 8, vy: 6 + Math.random() * 22,
-        s: chunk ? 2.6 + Math.random() : .9 + Math.random() * 1.7, a: chunk ? .55 : .3 + Math.random() * .3, chunk, ph: Math.random() * 6.28, r: Math.random() * 6.28, vr: (Math.random() - .5) * 6, sw: tp ? 4 : 9, at: 0 };
+        s: chunk ? 2.1 + Math.random() * .8 : .8 + Math.random() * 1.5, a: chunk ? .85 : .45 + Math.random() * .4, chunk, tone: Math.pow(Math.random(), 1.4), ember: f === 'brasas' && Math.random() < .35,
+        v: [0,1,2,3,4].map(() => .55 + Math.random() * .75), ph: Math.random() * 6.28, r: Math.random() * 6.28, vr: (Math.random() - .5) * 6, sw: tp ? 4 : 9, at: 0 };
       if(f === 'purpurina') p.hue = Math.random() * 360;
       if(f === 'brasas') p.heat = Math.random();
       parts.push(p);
@@ -79,16 +80,17 @@ window.WTfx = (() => {
     if(def > .5 || trickle){ spawnAcc += dt * (def > .5 ? 80 : 4); const k = Math.floor(spawnAcc); if(k){ spawnAcc -= k; spawn(k, pileTop()); } }
     let eroding = false;
     for(let i = 0; i < cols; i++) if(H[i] > T[i] + .05){ H[i] = Math.max(T[i], H[i] - 16 * dt); eroding = true; }
+    if(H.length > 2){ const k = Math.min(1, 7 * dt); let prev = H[0]; for(let i = 1; i < cols - 1; i++){ const cur = H[i]; if(cur > .2 || prev > .2) H[i] = cur + ((prev + H[i + 1]) / 2 - cur) * k * .22; prev = cur; } }
     for(let i = parts.length - 1; i >= 0; i--){
       const p = parts[i];
-      p.vy += 120 * dt; if(p.vy > 135) p.vy = 135;
-      p.x += (p.vx + Math.sin(t / 380 + p.ph) * p.sw) * dt; p.at += dt;
+      const vmax = 55 + p.s * 24; p.vy += 120 * dt; if(p.vy > vmax) p.vy = vmax;
+      p.x += (p.vx + Math.sin(t / 380 + p.ph) * p.sw + Math.sin(t / 150 + p.ph * 2) * p.sw * .45) * dt; p.at += dt;
       if(p.chunk && p.at > .45 + (p.ph % 1) * .3){ p.chunk = false; p.s *= .5; p.a *= .7; for(let q = 0; q < 3; q++) parts.push({ ...p, s: .9 + Math.random(), vx: p.vx + (Math.random() - .5) * 26, vy: p.vy * .6, ph: Math.random() * 6.28, chunk: false }); } p.y += p.vy * dt; p.r += p.vr * dt;
       const ci = Math.max(0, Math.min(cols - 1, Math.round(p.x / COL)));
       if(p.y >= HH - H[ci] - 1){
         if(T[ci] > H[ci]) for(let j = ci - 3; j <= ci + 3; j++){
           if(j < 0 || j >= cols || T[j] <= H[j]) continue;
-          H[j] = Math.min(T[j] + .4, H[j] + (1 - Math.abs(j - ci) / 4) * (2.6 + (T[j] - H[j]) * .25));
+          H[j] = Math.min(T[j] + .4, H[j] + (1 - Math.abs(j - ci) / 4) * (3.8 + (T[j] - H[j]) * .3));
         }
         parts.splice(i, 1);
       } else if(p.y > HH + 10 || p.x < -10 || p.x > W + 10) parts.splice(i, 1);
@@ -97,33 +99,66 @@ window.WTfx = (() => {
     if(parts.length || def > .5 || eroding || trickle) raf = requestAnimationFrame(loop);
   }
 
+  const TEX = {}, PAL = {
+    ceniza:    [[14,13,13],[30,28,27],[52,50,48],[84,82,79],[122,120,115],[160,158,152],[198,196,190]],
+    brasas:    [[10,8,8],[24,21,20],[40,36,34],[62,56,52],[92,84,78]],
+    hojas:     [[28,88,30],[48,125,44],[78,160,58],[110,190,80],[36,104,38]],
+    nieve:     [[255,255,255],[234,244,253],[210,229,247],[188,212,238]],
+    purpurina: [[150,110,200],[185,150,230],[215,190,245],[120,90,170]]
+  };
+  const nz = i => { const x = Math.sin(i * 12.9898) * 43758.5453; return x - Math.floor(x); };
+  const lift = (c, dk) => dk && (fxId() === 'ceniza' || fxId() === 'brasas') ? c.map(v => Math.min(255, v * .8 + 48)) : c;
+  function tone(f, tn, dk){ const P = PAL[f] || PAL.ceniza, x = tn * (P.length - 1), i = Math.floor(x), k = x - i, a = lift(P[i], dk), b = lift(P[Math.min(P.length - 1, i + 1)], dk); return a.map((v, j) => v + (b[j] - v) * k | 0); }
+  function texture(f, dk){
+    const key = f + dk; if(TEX[key]) return TEX[key];
+    const c = document.createElement('canvas'); c.width = 160; c.height = 80; const g = c.getContext('2d'), P = PAL[f] || PAL.ceniza;
+    const mid = lift(P[Math.floor(P.length / 2)], dk); g.fillStyle = `rgb(${mid})`; g.fillRect(0, 0, 160, 80);
+    let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for(let i = 0; i < 46; i++){ const t = rnd(), col = lift(P[Math.floor(t * P.length)], dk), x = rnd() * 160, y = rnd() * 80, r = 5 + rnd() * 10;   // manchas grandes: no uniforme
+      const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, `rgba(${col},.55)`); gr.addColorStop(1, `rgba(${col},0)`); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); }
+    for(let i = 0; i < 1100; i++){ const col = lift(P[Math.floor(Math.pow(rnd(), 1.3) * P.length)], dk), x = rnd() * 160, y = rnd() * 80, r = .5 + rnd() * 1.7; // granitos
+      g.fillStyle = `rgba(${col},${.55 + rnd() * .45})`; g.beginPath(); g.moveTo(x + r, y); for(let k = 1; k < 5; k++){ const an = k * 1.257, rr = r * (.55 + rnd() * .8); g.lineTo(x + Math.cos(an) * rr, y + Math.sin(an) * rr); } g.fill(); }
+    if(f === 'brasas') for(let i = 0; i < 16; i++){ g.fillStyle = `rgba(255,${100 + rnd() * 80|0},30,${.5 + rnd() * .4})`; g.fillRect(rnd() * 160, rnd() * 80, 1.6, 1.6); }
+    if(f === 'purpurina') for(let i = 0; i < 40; i++){ g.fillStyle = `hsla(${rnd() * 360},90%,72%,.9)`; g.fillRect(rnd() * 160, rnd() * 80, 1.5, 1.5); }
+    return (TEX[key] = cx.createPattern(c, 'repeat'));
+  }
+  function flake(p, col, a){
+    cx.fillStyle = `rgba(${col},${a})`;
+    if(p.s < 1.25){ cx.fillRect(p.x - p.s * .6, p.y - p.s * .5, p.s * 1.3, p.s); return; }
+    cx.save(); cx.translate(p.x, p.y); cx.rotate(p.r); cx.beginPath();
+    for(let k = 0; k < 5; k++){ const an = k * 1.2566, r = p.s * p.v[k]; k ? cx.lineTo(Math.cos(an) * r * 1.1, Math.sin(an) * r * .8) : cx.moveTo(Math.cos(an) * r * 1.1, Math.sin(an) * r * .8); }
+    cx.closePath(); cx.fill(); cx.restore();
+  }
   function draw(t){
     cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, W, HH);
     const f = fxId(), dk = dark();
-    const base = { ceniza: dk ? [175,175,168] : [128,128,122], brasas: dk ? [120,108,100] : [72,66,62], hojas: [78,160,60], nieve: dk ? [236,246,255] : [188,214,240], purpurina: dk ? [205,175,240] : [190,150,225] }[f] || [128,128,122];
     let any = false; for(let i = 0; i < cols; i++) if(H[i] > .3){ any = true; break; }
     if(any){
-      const mx = Math.max(...H); const g = cx.createLinearGradient(0, HH - mx - 2, 0, HH);
-      g.addColorStop(0, `rgba(${base},.34)`); g.addColorStop(1, `rgba(${base},.62)`);
-      cx.fillStyle = g; cx.beginPath(); cx.moveTo(0, HH);
-      for(let i = 0; i < cols; i++) cx.lineTo(i * COL, HH - H[i]);
-      cx.lineTo(W, HH); cx.closePath(); cx.fill();
-      // motitas en la superficie
-      for(let i = 2; i < cols; i += 3){
-        const h = H[i]; if(h < 2) continue;
-        const y = HH - h + 1 + ((i * 7) % 5);
-        if(f === 'brasas'){ const fl = .5 + .5 * Math.sin(t / 300 + i); if(fl > .55){ cx.fillStyle = `rgba(255,${120 + fl * 60|0},40,${fl * .75})`; cx.fillRect(i * COL, y - 1, 2, 2); } }
-        else if(f === 'purpurina'){ const fl = Math.sin(t / 260 + i * 2); if(fl > .6){ cx.fillStyle = `hsla(${(i * 37 + t / 20) % 360},90%,70%,${fl})`; cx.fillRect(i * COL, y - 1, 2, 2); } }
-        else { cx.fillStyle = `rgba(${dk ? '255,255,255' : '60,60,55'},.14)`; cx.fillRect(i * COL, y, 2, 1.4); }
+      const mx = Math.max(...H), y = i => HH - H[i] - (H[i] > .3 ? nz(i) * 1.1 : 0);
+      cx.save(); cx.beginPath(); cx.moveTo(0, HH);
+      for(let i = 0; i < cols; i++) cx.lineTo(i * COL, y(i));
+      cx.lineTo(W, HH); cx.closePath(); cx.clip();
+      cx.globalAlpha = .88; cx.fillStyle = texture(f, dk); cx.fillRect(0, HH - mx - 3, W, mx + 3); cx.globalAlpha = 1;
+      const sh = cx.createLinearGradient(0, HH - mx, 0, HH);            // profundidad: más oscuro abajo, algo de luz arriba
+      sh.addColorStop(0, 'rgba(255,255,255,.10)'); sh.addColorStop(.35, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(0,0,0,.34)');
+      cx.fillStyle = sh; cx.fillRect(0, HH - mx - 3, W, mx + 3);
+      cx.restore();
+      // granos sueltos en la cresta
+      for(let i = 1; i < cols; i++){
+        const h = H[i]; if(h < 1.5) continue; const r = nz(i + 3);
+        if(r > .55){ const col = tone(f, nz(i + 9), dk); cx.fillStyle = `rgba(${col},${.5 + r * .4})`; cx.fillRect(i * COL + nz(i + 5) * 3, y(i) - nz(i + 1) * 2.2, .9 + nz(i + 7) * 1.4, .8 + nz(i + 2)); }
+        if(f === 'brasas'){ const fl = .5 + .5 * Math.sin(t / 300 + i * 1.7); if(fl > .72 && nz(i) > .5){ cx.fillStyle = `rgba(255,${120 + fl * 60|0},40,${fl * .8})`; cx.fillRect(i * COL, y(i), 1.8, 1.8); } }
+        else if(f === 'purpurina'){ const fl = Math.sin(t / 260 + i * 2); if(fl > .75 && nz(i) > .4){ cx.fillStyle = `hsla(${(i * 37 + t / 20) % 360},90%,70%,${fl})`; cx.fillRect(i * COL, y(i), 1.8, 1.8); } }
       }
     }
     for(const p of parts){
-      if(f === 'brasas'){ cx.fillStyle = `rgba(255,${110 + p.heat * 90|0},40,${p.a})`; cx.beginPath(); cx.arc(p.x, p.y, p.s * .8, 0, 6.3); cx.fill();
-        cx.fillStyle = `rgba(255,160,60,${p.a * .18})`; cx.beginPath(); cx.arc(p.x, p.y, p.s * 2.4, 0, 6.3); cx.fill(); }
-      else if(f === 'hojas'){ cx.save(); cx.translate(p.x, p.y); cx.rotate(p.r); cx.fillStyle = `rgba(${70 + (p.s * 25|0)},${150 + (p.s * 20|0)},60,${p.a})`; cx.beginPath(); cx.ellipse(0, 0, p.s * 2, p.s * .9, 0, 0, 6.3); cx.fill(); cx.restore(); }
-      else if(f === 'nieve'){ cx.fillStyle = `rgba(${dk ? '240,248,255' : '170,200,235'},${p.a})`; cx.beginPath(); cx.arc(p.x, p.y, p.s * .85, 0, 6.3); cx.fill(); }
-      else if(f === 'purpurina'){ cx.fillStyle = `hsla(${p.hue},90%,68%,${p.a})`; cx.save(); cx.translate(p.x, p.y); cx.rotate(p.r); cx.fillRect(-p.s, -p.s * .5, p.s * 2, p.s); cx.restore(); }
-      else { cx.fillStyle = `rgba(${dk ? '190,190,184' : '120,120,115'},${p.a})`; cx.beginPath(); cx.arc(p.x, p.y, p.s * .8, 0, 6.3); cx.fill(); }
+      const fade = Math.min(1, p.at / .12), a = p.a * fade;
+      if(f === 'brasas' && p.ember){ cx.fillStyle = `rgba(255,${110 + p.heat * 90|0},40,${a})`; cx.beginPath(); cx.arc(p.x, p.y, p.s * .8, 0, 6.3); cx.fill();
+        cx.fillStyle = `rgba(255,160,60,${a * .18})`; cx.beginPath(); cx.arc(p.x, p.y, p.s * 2.4, 0, 6.3); cx.fill(); }
+      else if(f === 'brasas' || f === 'ceniza') flake(p, tone(f, p.tone, dk), a);
+      else if(f === 'hojas'){ cx.save(); cx.translate(p.x, p.y); cx.rotate(p.r); cx.fillStyle = `rgba(${tone(f, p.tone, dk)},${a})`; cx.beginPath(); cx.ellipse(0, 0, p.s * 2, p.s * .9, 0, 0, 6.3); cx.fill(); cx.restore(); }
+      else if(f === 'nieve'){ cx.fillStyle = `rgba(${dk ? '240,248,255' : '170,200,235'},${a})`; cx.beginPath(); cx.arc(p.x, p.y, p.s * .85, 0, 6.3); cx.fill(); }
+      else { cx.fillStyle = `hsla(${p.hue},90%,68%,${a})`; cx.save(); cx.translate(p.x, p.y); cx.rotate(p.r); cx.fillRect(-p.s, -p.s * .5, p.s * 2, p.s); cx.restore(); }
     }
   }
   if(window.ResizeObserver) new ResizeObserver(size).observe(cv.parentElement);
@@ -181,8 +216,7 @@ function dailyBonus(){
   if(!s.bonusDay){ s.bonusDay = y; touchSettings(); return; }
   if(s.bonusDay >= y) return;
   const c = cnt(y), cap = capFor(y); s.bonusDay = y;
-  if(c === 0){ addCoins(5); toast('+5 papelas · ayer sin porros'); }
-  else if(c <= cap){ addCoins(2); toast('+2 papelas · ayer dentro del tope'); }
+  if(c <= cap){ addCoins(2); toast('+2 papelas · ayer dentro del tope'); }
   else touchSettings();
 }
 
@@ -200,7 +234,7 @@ function renderShop(){
   box.innerHTML = `
     <section class="card shophead">
       <div class="shopbal"><span class="coin big"><img src="img/papela.webp" alt=""></span><div><b>${s.coins || 0}</b><small class="muted">papelas</small></div></div>
-      <p class="muted" style="margin:10px 0 0;font-size:14px">Las papelas salen de vez en cuando por los lados: tócalas para recogerlas. Además, +2 cada día que cierres dentro de tu tope y +5 si no te has fumado ninguno.</p>
+      <p class="muted" style="margin:10px 0 0;font-size:14px">Las papelas salen de vez en cuando por los lados: tócalas para recogerlas. Además, +2 cada día que cierres dentro de tu tope.</p>
     </section>
     <section class="card"><h2>Temas de color</h2>${PALS.map(p => shopRow('pal', p, PALS)).join('')}</section>
     <section class="card"><h2>Animación de la ceniza</h2>${FXS.map(p => shopRow('fx', p, FXS)).join('')}</section>
