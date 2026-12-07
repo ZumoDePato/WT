@@ -286,15 +286,15 @@ function cepaLeaf(h){
 const cardHtml = it => `<div class="ccard r-${it.r}" style="--h:${it.h}"><div class="cleaf">${cepaLeaf(it.h)}</div><b>${it.n}</b><small>${RAR[it.r]}</small></div>`;
 function rain(box, hues, n){
   if(REDUCE) return;
-  for(let i = 0; i < (n || 26); i++){
+  for(let i = 0; i < Math.min(n || 16, 26); i++){
     const d = document.createElement('span'); d.className = 'lrain';
     d.style.cssText = `left:${Math.random() * 100}%;--s:${22 + Math.random() * 26}px;--d:${2.4 + Math.random() * 2.2}s;--dl:${Math.random() * 1.1}s;--dr:${(Math.random() - .5) * 160}px;--sp:${2 + Math.random() * 3}s`;
     d.innerHTML = cepaLeaf(hues[i % hues.length]); box.appendChild(d);
   }
 }
-function fxOverlay(html, ms){
+function fxOverlay(html, ms, onClose){
   const ov = document.createElement('div'); ov.className = 'fxov'; ov.innerHTML = html; document.body.appendChild(ov);
-  let done = false; const close = () => { if(done) return; done = true; ov.classList.add('out'); setTimeout(() => ov.remove(), 300); };
+  let done = false; const close = () => { if(done) return; done = true; ov.classList.add('out'); setTimeout(() => { ov.remove(); onClose && onClose(); }, 300); };
   ov.addEventListener('click', () => { if(ov.dataset.ready !== '0') close(); }); if(ms) setTimeout(close, ms);
   return { ov, close };
 }
@@ -310,10 +310,12 @@ function flyCoins(r, n){
   }
 }
 function celebrate(it, rect){
-  flyCoins(rect, Math.min(8, 3 + Math.round(it.price / 5)));
   const sw = it.sw.map(c => `<i style="background:${c}"></i>`).join('');
-  const { ov } = fxOverlay(`<div class="glow"></div><div class="unl">${sw}</div><h3>${it.name}</h3><p>¡Desbloqueado y puesto!</p><p class="tap">Toca para seguir</p>`, 2800);
-  rain(ov, [100, 130, 150, 80, 50]); try{ navigator.vibrate && navigator.vibrate(30); }catch(e){}
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    const { ov } = fxOverlay(`<div class="glow"></div><div class="unl">${sw}</div><h3>${it.name}</h3><p>¡Desbloqueado y puesto!</p><p class="tap">Toca para seguir</p>`, 3000);
+    try{ navigator.vibrate && navigator.vibrate(30); }catch(e){}
+    setTimeout(() => { rain(ov, [100, 130, 150, 80, 50], 14); flyCoins(rect, Math.min(6, 3 + Math.round(it.price / 8))); }, 220);
+  }));
 }
 function openPack(rect){
   const s = S.settings; if((s.coins || 0) < PACK) return;
@@ -322,13 +324,12 @@ function openPack(rect){
   const dup = (s.owned || []).includes(it.id);
   if(dup) s.coins += DUPE; else s.owned = [...new Set([...(s.owned || []), it.id])];
   touchSettings(); updateCoinUi();
-  const { ov } = fxOverlay(`<div class="pack">${cepaLeaf(110)}<span>WT</span></div>`); ov.dataset.ready = '0';
+  const { ov } = fxOverlay(`<div class="pack">${cepaLeaf(110)}<span>WT</span></div>`, 0, () => renderShop()); ov.dataset.ready = '0';
   const pk = ov.querySelector('.pack');
   setTimeout(() => { pk.classList.add('go'); setTimeout(() => {
     ov.innerHTML = `<div class="glow" style="${it.r === 'l' ? '' : 'opacity:.5'}"></div><div class="revc">${cardHtml(it)}</div><h3>${dup ? '¡Repetida!' : '¡Cepa nueva!'}</h3><p>${dup ? `Te devolvemos ${DUPE} papelas` : `${it.n} · ${RAR[it.r]}`}</p><p class="tap">Toca para seguir</p>`;
-    rain(ov, [it.h, it.h + 20, 50, 110], it.r === 'l' ? 42 : 22); ov.dataset.ready = '1';
+    ov.dataset.ready = '1'; setTimeout(() => rain(ov, [it.h, it.h + 20, 50, 110], it.r === 'l' ? 24 : 14), 120);
     try{ navigator.vibrate && navigator.vibrate(it.r === 'l' ? [40, 40, 80] : 30); }catch(e){}
-    renderShop();
   }, REDUCE ? 0 : 330); }, REDUCE ? 0 : 1000);
 }
 window.plusFx = function(){
