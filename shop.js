@@ -283,7 +283,7 @@ function dailyBonus(){
   if(!s.bonusDay){ s.bonusDay = y; touchSettings(); return; }
   if(s.bonusDay >= y) return;
   const c = cnt(y), cap = capFor(y); s.bonusDay = y;
-  if(c <= cap){ addCoins(2); toast('+2 papelas · ayer dentro del tope'); }
+  if(dayLvl(y) !== 'over'){ addCoins(2); toast('+2 papelas · ayer dentro del tope'); }
   else touchSettings();
 }
 

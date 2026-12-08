@@ -58,6 +58,16 @@
 .shopb:disabled{opacity:.45}.shopb.on:disabled{opacity:1}
 
 /* modo tabaco / mixto */
+.mxrow{display:flex;gap:3px;justify-content:center;margin-top:5px}
+.mxj,.mxp{font-style:normal;font-weight:800;font-size:12px;min-width:19px;height:19px;border-radius:99px;display:inline-grid;place-items:center;padding:0 5px;color:#fff;line-height:1}
+.mxj{background:var(--g1)}.mxp{background:#7A4B28}
+.mcell b.mx{background:none;min-width:0;height:auto;padding:0;display:flex;gap:1px;bottom:-5px;right:50%;transform:translateX(50%)}
+.mcell b.mx i{min-width:15px;height:15px;font-size:10px;padding:0 3px}
+.mixleg{display:flex;gap:8px;align-items:center;justify-content:center;margin-top:10px;font-size:12px;color:var(--muted);font-weight:600}
+.mxd{width:11px;height:11px;border-radius:50%;display:inline-block}.mxd.j{background:var(--g1)}.mxd.p{background:#7A4B28}.mixleg .mxd+.mxd,.mixleg .mxd:not(:first-child){margin-left:8px}
+#weekCount.mxc{font-size:21px;line-height:1.15}
+.mxs.warn{color:#B98A00}.mxs.over{color:var(--over)}.mxs.ok{color:inherit}
+
 .round{position:relative}.plbl{position:absolute;bottom:-21px;left:50%;transform:translateX(-50%);font-size:12px;font-style:normal;font-weight:700;color:var(--muted);white-space:nowrap}
 .ctrl.mix{gap:16px;margin-bottom:22px}
 .round.plus.piti{background:#7A4B28;color:#fff;box-shadow:0 6px 0 #4A2C16}
@@ -513,6 +523,7 @@ nav.tabs svg{width:22px;height:22px}
       <div class="row between" style="margin-top:12px"><span class="count-big" id="weekCount">0</span><span class="muted" id="weekCap"></span></div>
       <div class="bar"><i id="weekBar"></i></div>
       <div class="week" id="week"></div>
+      <div class="mixleg hidden" id="mixLeg"><i class="mxd j"></i>Porros <i class="mxd p"></i>Pitis</div>
     </section>
 
     <section class="card">

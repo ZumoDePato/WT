@@ -43,7 +43,7 @@ const rand = n => crypto.getRandomValues(new Uint8Array(n));
 
 /* ---------- datos ---------- */
 function defSettings(){
-  return { dayCap:3, weekCap:12, moneyCap:60, useNick:true, hideMoney:false, discreet:false, theme:'light', themeChosen:false,
+  return { dayCap:3, weekCap:12, dayCapP:10, weekCapP:60, moneyCap:60, useNick:true, hideMoney:false, discreet:false, theme:'light', themeChosen:false,
            gPerJoint:0.33, stockFrom:'', reduce:{on:false, from:3, target:1, start:''},
            mode:'', coins:0, cw:{}, owned:[], pal:'mint', fx:'ceniza', plants:true, ash:true, bonusDay:'' };
 }
@@ -77,6 +77,7 @@ function sanitize(d){
   if(s.cw && typeof s.cw === 'object') for(const k of Object.keys(s.cw).slice(0,8)){ const v = s.cw[k]; if(/^[a-z0-9]{6,16}$/.test(k) && Array.isArray(v)) cw[k] = [clamp(Math.round(num(v[0])),0,1e7), clamp(Math.round(num(v[1])),0,1e7)]; }
   const cwBal = Object.values(cw).reduce((t, v) => t + v[0] - v[1], 0);
   o.settings = {
+    dayCapP: clamp(Math.round(num(s.dayCapP))||ds.dayCapP,1,100), weekCapP: clamp(Math.round(num(s.weekCapP))||ds.weekCapP,1,700),
     dayCap: clamp(Math.round(num(s.dayCap))||ds.dayCap,1,50), weekCap: clamp(Math.round(num(s.weekCap))||ds.weekCap,1,300),
     moneyCap: clamp(num(s.moneyCap)||ds.moneyCap,1,100000), useNick: s.useNick !== false, hideMoney: !!s.hideMoney,
     discreet: !!s.discreet, themeChosen: !!s.themeChosen,
@@ -145,7 +146,12 @@ function weekCapFor(dk){
   return Math.max(r.target * 7, Math.round(s.weekCap * capFor(dk) / Math.max(1, r.from)));
 }
 const cnt = k => S.counts[k] || 0;
+const cntP = k => Math.min(cnt(k), (S.pitis || {})[k] || 0), cntJ = k => cnt(k) - cntP(k);
+const worse = (a, b) => { const o = ['', 'ok', 'warn', 'over']; return o.indexOf(a) >= o.indexOf(b) ? a : b; };
 const lvl = (n, cap) => n <= 0 ? '' : n < cap ? 'ok' : n === cap ? 'warn' : 'over';
+const dayLvl = dk => isMix() ? worse(lvl(cntJ(dk), capFor(dk)), lvl(cntP(dk), S.settings.dayCapP)) : lvl(cnt(dk), capFor(dk));
+const mxPills = dk => { const j = cntJ(dk), p = cntP(dk); return (j ? `<i class="mxj">${j}</i>` : '') + (p ? `<i class="mxp">${p}</i>` : ''); };
+function sumRangeK(from, days, f){ let t = 0; for(let i=0;i<days;i++) t += f(key(addDays(from,i))); return t; }
 
 /* ---------- imágenes ---------- */
 function jointImg(kind, style, force){
@@ -216,29 +222,43 @@ function renderTracker(){
   $('dayName').textContent = (isToday ? 'Hoy · ' : '') + fmt(sel, {weekday:'long', day:'numeric', month:'short'});
   $('dNext').disabled = isToday;
   $('pile').innerHTML = pileHtml(n, isToday);
-  const big = $('bigNum'); big.textContent = n; big.className = 'big ' + (lvl(n,cap) || 'ok');
+  const big = $('bigNum'); big.textContent = n; big.className = 'big ' + (dayLvl(k) || 'ok');
   let sub = n === 0 ? `${W().many} · tope ${cap} al día` : n > cap ? `te has pasado ${n-cap} del tope (${cap})` : n === cap ? `justo en el tope (${cap})` : `${plural(n)} · te quedan ${cap-n}`;
+  if(isMix()){
+    const j = cntJ(k), p = cntP(k), cj = cap, cp = S.settings.dayCapP, st = x => x.n > x.c ? 'over' : x.n === x.c ? 'warn' : 'ok';
+    sub = `<span class="mxs ${st({n:j,c:cj})}">${j}/${cj} porros</span> · <span class="mxs ${st({n:p,c:cp})}">${p}/${cp} pitis</span>`;
+  }
   const r = S.settings.reduce;
-  if(r.on && isToday && cap > r.target) sub += ` · el lunes baja a ${Math.max(r.target, cap-1)}`;
-  $('bigSub').textContent = sub;
+  if(r.on && isToday && cap > r.target && !isMix()) sub += ` · el lunes baja a ${Math.max(r.target, cap-1)}`;
+  if(isMix()) $('bigSub').innerHTML = sub; else $('bigSub').textContent = sub;
   if(window.WTfx) WTfx.update(n);
 
   const ws = weekStart, wck = weekCapFor(key(ws));
-  let wt = 0, wh = '';
+  let wt = 0, wh = '', wtP = 0;
   const names = ['L','M','X','J','V','S','D'], tk = todayKey();
   for(let i=0;i<7;i++){
-    const d = addDays(ws,i), dk = key(d), c = cnt(dk); wt += c;
+    const d = addDays(ws,i), dk = key(d), c = cnt(dk); wt += c; wtP += cntP(dk);
     const fut = dk > tk;
-    wh += `<div><div class="wd">${names[i]}</div><button class="wcell ${lvl(c,capFor(dk))} ${dk===k?'sel':''} ${dk===tk?'today':''} ${fut?'future':''}" data-day="${dk}" ${fut?'disabled':''} aria-label="${fmt(d,{weekday:'long',day:'numeric'})}: ${c}">${c||''}</button>${c ? (S.settings.discreet ? '<span class="wdot"></span>' : '<img class="wj" src="img/joint-v2.webp" alt="">') : ''}</div>`;
+    wh += `<div><div class="wd">${names[i]}</div><button class="wcell ${dayLvl(dk)} ${dk===k?'sel':''} ${dk===tk?'today':''} ${fut?'future':''}" data-day="${dk}" ${fut?'disabled':''} aria-label="${fmt(d,{weekday:'long',day:'numeric'})}: ${c}">${c||''}</button>${c ? (S.settings.discreet ? '<span class="wdot"></span>' : isMix() ? `<span class="mxrow">${mxPills(dk)}</span>` : '<img class="wj" src="img/joint-v2.webp" alt="">') : ''}</div>`;
   }
   $('week').innerHTML = wh;
   const thisWeek = key(ws) === key(monday(today()));
   $('weekTitle').textContent = thisWeek ? 'Esta semana' : `${fmt(ws,{day:'numeric',month:'short'})} – ${fmt(addDays(ws,6),{day:'numeric',month:'short'})}`;
   $('wNext').disabled = thisWeek;
-  $('weekCount').textContent = `${wt} ${plural(wt)}`;
-  $('weekCap').textContent = `tope ${wck}`;
-  const wb = $('weekBar'); wb.style.width = Math.min(100, wt/wck*100) + '%';
-  wb.className = wt > wck ? 'over' : wt >= wck*.8 ? 'warn' : '';
+  const wb = $('weekBar');
+  if(isMix()){
+    const wj = wt - wtP, wcp = S.settings.weekCapP, bl = (n, c) => n > c ? 'over' : n >= c*.8 ? 'warn' : '';
+    $('weekCount').innerHTML = `<span class="mxs ${bl(wj,wck)}">${wj} porros</span> · <span class="mxs ${bl(wtP,wcp)}">${wtP} pitis</span>`;
+    $('weekCap').textContent = `tope ${wck} · ${wcp}`;
+    wb.style.width = Math.min(100, Math.max(wj/wck, wtP/wcp)*100) + '%'; wb.className = worse(bl(wj,wck), bl(wtP,wcp));
+  } else {
+    $('weekCount').textContent = `${wt} ${plural(wt)}`;
+    $('weekCap').textContent = `tope ${wck}`;
+    wb.style.width = Math.min(100, wt/wck*100) + '%';
+    wb.className = wt > wck ? 'over' : wt >= wck*.8 ? 'warn' : '';
+  }
+  $('mixLeg').classList.toggle('hidden', !isMix());
+  $('weekCount').classList.toggle('mxc', isMix());
 
   const y = monthView.getFullYear(), m = monthView.getMonth();
   $('monthTitle').textContent = fmt(monthView, {month:'long', year:'numeric'});
@@ -249,8 +269,8 @@ function renderTracker(){
   let mt = 0, overDays = 0, free = 0;
   for(let d=1; d<=dim; d++){
     const dk = `${y}-${pad2(m+1)}-${pad2(d)}`, c = cnt(dk), fut = dk > tk, cp = capFor(dk);
-    mt += c; if(c > cp) overDays++; if(!fut && c === 0) free++;
-    mh += `<button class="mcell ${lvl(c,cp)} ${dk===k?'sel':''} ${fut?'future':''}" data-day="${dk}" ${fut?'disabled':''} aria-label="${d}: ${c}">${d}${c?`<b>${c}</b>`:''}</button>`;
+    mt += c; if(dayLvl(dk) === 'over') overDays++; if(!fut && c === 0) free++;
+    mh += `<button class="mcell ${dayLvl(dk)} ${dk===k?'sel':''} ${fut?'future':''}" data-day="${dk}" ${fut?'disabled':''} aria-label="${d}: ${c}">${d}${c ? (isMix() ? `<b class="mx">${mxPills(dk)}</b>` : `<b>${c}</b>`) : ''}</button>`;
   }
   $('month').innerHTML = mh;
   const isCur = y === today().getFullYear() && m === today().getMonth();
@@ -475,9 +495,9 @@ function renderStats(){
   const st = streaks();
 
   // 8 semanas
-  const weeks = []; for(let i=7;i>=0;i--){ const s = addDays(ws,-7*i); weeks.push({s, n: sumRange(s, i===0?dow:7), cap: weekCapFor(key(s)), now: i===0}); }
+  const weeks = []; for(let i=7;i>=0;i--){ const s = addDays(ws,-7*i), dd = i===0?dow:7; const n = sumRange(s, dd), pj = sumRangeK(s, dd, cntP), cj = weekCapFor(key(s)); weeks.push({s, n, cap: cj, now: i===0, ov: isMix() ? (n - pj > cj || pj > S.settings.weekCapP) : n > cj}); }
   const maxW = Math.max(1, ...weeks.map(w => Math.max(w.n, w.cap)));
-  const chart = weeks.map(w => `<div class="c"><em>${w.n}</em><i class="${w.n>w.cap?'over':''} ${w.now?'now':''}" style="height:${Math.max(3,w.n/maxW*100)}%"></i><span>${w.s.getDate()}/${w.s.getMonth()+1}</span></div>`).join('');
+  const chart = weeks.map(w => `<div class="c"><em>${w.n}</em><i class="${w.ov?'over':''} ${w.now?'now':''}" style="height:${Math.max(3,w.n/maxW*100)}%"></i><span>${w.s.getDate()}/${w.s.getMonth()+1}</span></div>`).join('');
 
   // horas (últimos 30 días)
   const since = addDays(t,-29).getTime(), hrs = new Array(24).fill(0);
@@ -576,13 +596,14 @@ function openSettings(scrollTo){
 
     <h3>Topes</h3>
     <div class="two">
-      <div class="f"><label for="sDay">Al día</label><input id="sDay" type="text" inputmode="numeric" value="${s.dayCap}"></div>
-      <div class="f"><label for="sWeek">A la semana</label><input id="sWeek" type="text" inputmode="numeric" value="${s.weekCap}"></div>
+      <div class="f"><label for="sDay">${isMix() ? 'Porros al día' : 'Al día'}</label><input id="sDay" type="text" inputmode="numeric" value="${s.dayCap}"></div>
+      <div class="f"><label for="sWeek">${isMix() ? 'Porros a la semana' : 'A la semana'}</label><input id="sWeek" type="text" inputmode="numeric" value="${s.weekCap}"></div>
     </div>
     <div class="two">
       <div class="f"><label for="sMoney">Gasto al mes (€)</label><input id="sMoney" type="text" inputmode="decimal" value="${String(s.moneyCap).replace('.',',')}"></div>
       <div class="f ${isTab()?'hidden':''}"><label for="sGpj">Gramos por ${W().jn}</label><input id="sGpj" type="text" inputmode="decimal" value="${String(s.gPerJoint).replace('.',',')}"></div>
     </div>
+    ${isMix() ? `<div class="two"><div class="f"><label for="sDayP">Pitis al día</label><input id="sDayP" type="text" inputmode="numeric" value="${s.dayCapP}"></div><div class="f"><label for="sWeekP">Pitis a la semana</label><input id="sWeekP" type="text" inputmode="numeric" value="${s.weekCapP}"></div></div>` : ''}
     ${tg('tReduce','Bajar el tope poco a poco', r.on, 'Cada lunes el tope diario baja 1 hasta tu objetivo')}
     <div class="two ${r.on?'':'hidden'}" id="reduceBox">
       <div class="f"><label for="sFrom">Empiezo en</label><input id="sFrom" type="text" inputmode="numeric" value="${r.from}"></div>
@@ -627,6 +648,7 @@ function openSettings(scrollTo){
   bindTg('tReduce', on => { $('reduceBox').classList.toggle('hidden', !on); });
   $('sSave').onclick = () => {
     const d = Math.round(num($('sDay').value)), w = Math.round(num($('sWeek').value)), m = num($('sMoney').value), g = num($('sGpj').value);
+    if($('sDayP')){ s.dayCapP = clamp(Math.round(num($('sDayP').value))||10,1,100); s.weekCapP = clamp(Math.round(num($('sWeekP').value))||60,1,700); }
     s.dayCap = clamp(d||3,1,50); s.weekCap = clamp(w||12,1,300); s.moneyCap = clamp(m||60,1,100000); s.gPerJoint = clamp(g||0.33,0.05,5);
     const on = $('tReduce').querySelector('.sw').classList.contains('on');
     const from = clamp(Math.round(num($('sFrom').value))||s.dayCap,1,50), target = clamp(Math.round(num($('sTarget').value))||0,0,50);
