@@ -308,7 +308,7 @@ function renderBuys(){
   const pend = sorted.filter(b => !b.paid), done = sorted.filter(b => b.paid);
   const card = b => {
     const ty = typeOf(b.type), ago = daysBetween(parse(b.date), today());
-    const meta = [dealerLabel(dealerById(b.dealer)), fmt(parse(b.date),{day:'numeric',month:'short'}), b.grams ? r1(b.grams)+' g' : ''].filter(Boolean).join(' · ');
+    const meta = [dealerLabel(dealerById(b.dealer)), fmt(parse(b.date),{day:'numeric',month:'short'}), b.grams && !isTab() ? r1(b.grams)+' g' : ''].filter(Boolean).join(' · ');
     return `<div class="item">
       <button class="row" style="flex:1;min-width:0;gap:12px;text-align:left" data-buy="${esc(b.id)}" aria-label="Editar">
         <span class="tdot" style="background:${ty.color}">${S.settings.discreet ? 'ABCD'[TYPE_IDS.indexOf(b.type)] : esc(ty.name.slice(0,2))}</span>
@@ -339,7 +339,7 @@ function buyForm(b){
     <h2>${isNew ? esc(W().buyTitle) : 'Editar compra'}</h2>
     <div class="two">
       <div class="f"><label for="fAmount">Cuánto (€)</label><input id="fAmount" type="text" inputmode="decimal" autocomplete="off" value="${esc(f.amount === '' ? '' : String(f.amount).replace('.',','))}" placeholder="20"></div>
-      <div class="f"><label for="fGrams">Gramos</label><input id="fGrams" type="text" inputmode="decimal" autocomplete="off" value="${esc(f.grams === '' ? '' : String(f.grams).replace('.',','))}" placeholder="2,5"></div>
+      <div class="f ${isTab()?'hidden':''}"><label for="fGrams">Gramos</label><input id="fGrams" type="text" inputmode="decimal" autocomplete="off" value="${esc(f.grams === '' ? '' : String(f.grams).replace('.',','))}" placeholder="2,5"></div>
     </div>
     <div class="f"><label>${esc(W().what)}</label><div class="chips" id="fType">${TYPES.map(t => `<button type="button" class="chip ${t.id===f.type?'on':''}" data-t="${t.id}">${esc(typeName(t.id))}</button>`).join('')}</div></div>
     <div class="f ${isTab()?'hidden':''}"><label for="fDealer">${esc(W().who)}</label><select id="fDealer">${opts}</select></div>
@@ -498,7 +498,7 @@ function renderStats(){
       ${hasHours ? `<div class="muted" style="margin-top:6px">Sobre todo hacia las <b>${topH}:00</b></div><div class="hours">${hrs.map(h => `<i style="height:${Math.max(3,h/maxH*100)}%"></i>`).join('')}</div><div class="hlab"><span>0h</span><span>6h</span><span>12h</span><span>18h</span><span>23h</span></div>`
         : '<p class="muted">Se irá llenando con la hora de cada + que pulses desde hoy.</p>'}
     </section>
-    <section class="card"><h2>Stock</h2>
+    <section class="card ${isTab()?'hidden':''}"><h2>Stock</h2>
       ${gIn ? `<div style="margin-top:8px">
         <div class="kv"><span>Te queda aprox.</span><b>${r1(Math.max(0,left))} g · ${leftJ} ${plural(leftJ)}</b></div>
         <div class="kv"><span>Se acaba en</span><b>${daysLeft===null?'—':daysLeft+' '+(daysLeft===1?'día':'días')}</b></div>
@@ -554,7 +554,7 @@ function openSettings(scrollTo){
     </div>
     <div class="two">
       <div class="f"><label for="sMoney">Gasto al mes (€)</label><input id="sMoney" type="text" inputmode="decimal" value="${String(s.moneyCap).replace('.',',')}"></div>
-      <div class="f"><label for="sGpj">Gramos por ${W().one}</label><input id="sGpj" type="text" inputmode="decimal" value="${String(s.gPerJoint).replace('.',',')}"></div>
+      <div class="f ${isTab()?'hidden':''}"><label for="sGpj">Gramos por ${W().one}</label><input id="sGpj" type="text" inputmode="decimal" value="${String(s.gPerJoint).replace('.',',')}"></div>
     </div>
     ${tg('tReduce','Bajar el tope poco a poco', r.on, 'Cada lunes el tope diario baja 1 hasta tu objetivo')}
     <div class="two ${r.on?'':'hidden'}" id="reduceBox">
