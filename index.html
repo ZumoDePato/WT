@@ -56,6 +56,22 @@
 .shopb{padding:10px 16px;border-radius:99px;background:var(--mint);font-weight:700;font-size:15px;display:inline-flex;align-items:center;min-width:84px;justify-content:center}
 .shopb.buy{background:#F2C230;color:#4a3600}.shopb.on{background:transparent;color:var(--muted);box-shadow:inset 0 0 0 2px var(--mint)}
 .shopb:disabled{opacity:.45}.shopb.on:disabled{opacity:1}
+
+/* modo tabaco / mixto */
+.modes{display:grid;gap:10px;margin-bottom:6px}
+.modeb{display:flex;align-items:center;gap:12px;text-align:left;padding:12px 14px;border-radius:20px;background:var(--mint);color:var(--text);box-shadow:inset 0 0 0 2px transparent;transition:box-shadow .2s,transform .15s}
+.modeb:active{transform:scale(.98)}.modeb.on{box-shadow:inset 0 0 0 3px var(--g1)}
+.modeb img{width:64px;height:auto;flex:none}.modeb b{font-size:19px;display:block}.modeb small{display:block;color:var(--muted);font-size:13px;font-weight:500}.modeb>*:not(img){text-align:left}
+html[data-pal="tabaco"]{--bg:#F1E6D8;--g1:#7A4B28;--g2:#3F2411;--leaf:#C28A55;--mint:#E6D2BA;--mint2:#D9C09F;--muted:#8E7054;--text:#3F2411;--hero:linear-gradient(180deg,#fff,#F8F0E5)}
+html[data-pal="tabaco"][data-theme="dark"]{--bg:#1C140D;--card:#2A1E14;--g1:#C99A66;--g2:#24170C;--mint:#3D2C1D;--mint2:#32241A;--paper:#231910;--muted:#B9A088;--text:#F2E3D0;--hero:linear-gradient(180deg,#2F2216,#271B11)}
+html[data-pal="mixto"]{--bg:#EDE6CC;--g1:#6B6A1F;--g2:#3A3A0E;--leaf:#B5A24A;--mint:#E0D7A8;--mint2:#D3C88F;--muted:#85804A;--text:#3A3A0E;--hero:linear-gradient(180deg,#fff,#F6F2DF)}
+html[data-pal="mixto"][data-theme="dark"]{--bg:#16190C;--card:#222713;--g1:#BBB04C;--g2:#1B1E08;--mint:#34391C;--mint2:#2B3017;--paper:#1C2010;--muted:#B0AB7A;--text:#EDEBC8;--hero:linear-gradient(180deg,#2A301A,#20250F)}
+html[data-mode="tabaco"] .money .owe{display:none}
+html[data-mode="tabaco"] .toast{background:#4A2C16}html[data-mode="mixto"] .toast{background:#3E3E12}
+html[data-pal="tabaco"] nav.tabs{background:#4A2C16}
+html[data-pal="tabaco"] nav.tabs button button{color:#EBD5BB}
+html[data-pal="tabaco"] nav.tabs button.on button.on{background:var(--leaf);color:#3F2411}
+html[data-pal="mixto"] nav.tabs{background:#3E3E12}html[data-pal="mixto"] nav.tabs button{color:#E5E0B4}html[data-pal="mixto"] nav.tabs button.on{background:var(--leaf);color:#3A3A0E}
 html[data-pal="purple"]{--bg:#F0E9F7;--g1:#6B3FA0;--g2:#3F2166;--leaf:#A678D8;--mint:#E0D2F0;--mint2:#D2BFE8;--muted:#7A6492;--text:#3F2166;--hero:linear-gradient(180deg,#fff,#F7F1FC)}
 html[data-pal="purple"][data-theme="dark"]{--bg:#17101F;--card:#231833;--g1:#A678D8;--g2:#1E1030;--mint:#33244A;--mint2:#2A1D3D;--paper:#1C1329;--muted:#B7A3CF;--text:#EBDDFA;--hero:linear-gradient(180deg,#2C1F40,#21162F)}
 html[data-pal="sunset"]{--bg:#FBEBDD;--g1:#D2601F;--g2:#7A2E0B;--leaf:#F59A4D;--mint:#F7D8BC;--mint2:#F0C8A3;--muted:#A06A47;--text:#7A2E0B;--hero:linear-gradient(180deg,#fff,#FFF6EC)}
@@ -434,7 +450,7 @@ nav.tabs svg{width:22px;height:22px}
 
 <div id="gate" class="hidden" data-theme="dark">
   <i class="blob b1"></i><i class="blob b2"></i><i class="blob b3"></i>
-  <img class="mini m1" src="img/joint-v2.webp" alt=""><img class="mini m2" src="img/joint-v2.webp" alt=""><img class="mini m3" src="img/joint-v2.webp" alt="">
+  <img class="mini m1 gate-j" src="img/joint-v2.webp" alt=""><img class="mini m2 gate-j" src="img/joint-v2.webp" alt=""><img class="mini m3 gate-j" src="img/joint-v2.webp" alt="">
   <div class="hero"><i class="ring"></i><img src="img/logo-leaf3d-hd.webp" alt="" decoding="async" loading="lazy"></div>
   <h1 id="gateName">WT</h1>
   <p id="gateSub">Tu cuenta guarda todo por ti. Cuenta tus porros sin perder nada.</p>
@@ -458,6 +474,7 @@ nav.tabs svg{width:22px;height:22px}
         <img class="badge" src="img/logo-badge.png" alt="">
         <div class="leaf3d" id="leaf3d"><img class="leaf-anim" src="img/logo-leaf3d.webp" alt=""></div>
       </div>
+      <div class="hidden" id="logoCig"><img class="badge" src="img/logo-cig.webp" alt=""></div>
       <div class="neutral hidden" id="logoNeutral">WT</div>
     </div>
     <h1><span id="appName">Simple Weed Tracker</span><small id="hdrSub">Lleva la cuenta, sin rayarte</small><span class="offline hidden" id="offlineTag">Sin conexión · se guarda en el móvil</span></h1>

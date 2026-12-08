@@ -45,7 +45,7 @@ const rand = n => crypto.getRandomValues(new Uint8Array(n));
 function defSettings(){
   return { dayCap:3, weekCap:12, moneyCap:60, useNick:true, hideMoney:false, discreet:false, theme:'light', themeChosen:false,
            gPerJoint:0.33, stockFrom:'', reduce:{on:false, from:3, target:1, start:''},
-           coins:0, cw:{}, owned:[], pal:'mint', fx:'ceniza', plants:true, ash:true, bonusDay:'' };
+           mode:'', coins:0, cw:{}, owned:[], pal:'mint', fx:'ceniza', plants:true, ash:true, bonusDay:'' };
 }
 function def(){ return { v:2, counts:{}, countsU:{}, log:[], buys:[], dealers:[], del:{}, settings:defSettings(), settingsU:0, updatedAt:0 }; }
 
@@ -81,7 +81,7 @@ function sanitize(d){
     discreet: !!s.discreet, themeChosen: !!s.themeChosen,
     theme: !s.themeChosen ? 'light' : ['auto','light','dark'].includes(s.theme) ? s.theme : 'light',
     gPerJoint: clamp(num(s.gPerJoint)||ds.gPerJoint,0.05,5), stockFrom: DAY_RE.test(s.stockFrom) ? s.stockFrom : '',
-    cw, coins: Object.keys(cw).length ? clamp(cwBal,0,99999) : clamp(Math.round(num(s.coins)),0,99999), owned: Array.isArray(s.owned) ? [...new Set(s.owned.map(x => String(x)).filter(x => /^[a-z]{2,12}$/.test(x)))].slice(0,40) : [],
+    mode: ['weed','tabaco','mixto'].includes(s.mode) ? s.mode : '', cw, coins: Object.keys(cw).length ? clamp(cwBal,0,99999) : clamp(Math.round(num(s.coins)),0,99999), owned: Array.isArray(s.owned) ? [...new Set(s.owned.map(x => String(x)).filter(x => /^[a-z]{2,12}$/.test(x)))].slice(0,40) : [],
     pal: /^[a-z]{2,12}$/.test(s.pal) ? s.pal : 'mint', fx: /^[a-z]{2,12}$/.test(s.fx) ? s.fx : 'ceniza', plants: s.plants !== false, ash: s.ash !== false,
     bonusDay: DAY_RE.test(s.bonusDay) ? s.bonusDay : '',
     reduce: { on: !!(s.reduce && s.reduce.on), from: clamp(Math.round(num(s.reduce?.from))||3,1,50),
@@ -113,10 +113,16 @@ const WORDS = {
   discreet:{ app:'WT', sub:'Registro diario', one:'vez', many:'veces', tTracker:'Registro', tBuys:'Gastos', tDealers:'Contactos',
              addBuy:'+ Nuevo gasto', addDealer:'+ Nuevo contacto', dealer:'contacto', dealers:'contactos', buyTitle:'Nuevo gasto', who:'Contacto', what:'Tipo', noDealer:'Sin contacto' }
 };
-const W = () => S.settings.discreet ? WORDS.discreet : WORDS.normal;
+WORDS.tabaco = { ...WORDS.normal, app:'Simple Tabaco Tracker', sub:'Lleva la cuenta, sin agobios', one:'cigarro', many:'cigarros', tBuys:'Gastos',
+             addBuy:'+ He comprado', buyTitle:'He comprado' };
+WORDS.mixto = { ...WORDS.normal, app:'Simple Mixto Tracker', one:'mixto', many:'mixtos', addBuy:'+ He pillado' };
+const MODE = () => ['tabaco','mixto'].includes(S.settings.mode) ? S.settings.mode : 'weed';
+const isTab = () => MODE() === 'tabaco' && !S.settings.discreet;
+const W = () => S.settings.discreet ? WORDS.discreet : WORDS[MODE() === 'weed' ? 'normal' : MODE()];
+const TYPES_TAB = ['Paquete','Liar','Puros','Otro'];
 const plural = n => n === 1 ? W().one : W().many;
 const typeOf = id => TYPES.find(t => t.id === id) || TYPES[3];
-const typeName = id => S.settings.discreet ? 'Tipo ' + 'ABCD'[Math.max(0, TYPE_IDS.indexOf(id))] : typeOf(id).name;
+const typeName = id => S.settings.discreet ? 'Tipo ' + 'ABCD'[Math.max(0, TYPE_IDS.indexOf(id))] : isTab() ? TYPES_TAB[Math.max(0, TYPE_IDS.indexOf(id))] : typeOf(id).name;
 const money = n => S.settings.hideMoney ? '•• €' : (Math.round(n*100)/100).toLocaleString('es-ES') + ' €';
 const dealerLabel = d => { if(!d) return W().noDealer; const s = S.settings; return (s.useNick && d.nick) ? d.nick : (d.name || d.nick || '—'); };
 const dealerById = id => S.dealers.find(d => d.id === id);
@@ -139,7 +145,7 @@ const lvl = (n, cap) => n <= 0 ? '' : n < cap ? 'ok' : n === cap ? 'warn' : 'ove
 /* ---------- imágenes ---------- */
 function jointImg(kind, style){
   if(S.settings.discreet) return `<span class="dot ${kind==='ghost'?'ghost':''}"></span>`;
-  const src = kind === 'lit' ? 'img/joint-lit-v2.webp' : kind === 'off' ? 'img/joint-off-v2.webp' : kind === 'stub' ? 'img/joint-stub.webp' : 'img/joint-v2.webp';
+  const c = isTab(), src = kind === 'lit' ? (c ? 'img/cig-lit-v1.webp' : 'img/joint-lit-v2.webp') : kind === 'off' ? (c ? 'img/cig-off-v1.webp' : 'img/joint-off-v2.webp') : kind === 'stub' ? (c ? 'img/cig-stub.webp' : 'img/joint-stub.webp') : (c ? 'img/cig-v1.webp' : 'img/joint-v2.webp');
   return `<img class="joint ${kind==='lit'?'jl':''}" src="${src}" alt="" draggable="false" style="${style||''}">`;
 }
 function pileHtml(n, isToday){
@@ -312,7 +318,7 @@ function renderBuys(){
     </div>`;
   };
   let h = '';
-  if(!S.buys.length) h = `<div class="empty">${S.settings.discreet?'':'<img src="img/joint-v2.webp" alt="">'}Aún no has apuntado nada</div>`;
+  if(!S.buys.length) h = `<div class="empty">${S.settings.discreet?'':`<img src="${isTab() ? 'img/cig-v1.webp' : 'img/joint-v2.webp'}" alt="">`}Aún no has apuntado nada</div>`;
   if(pend.length) h += '<div class="sec">Pendiente de pagar</div>' + pend.map(card).join('');
   if(done.length) h += '<div class="sec">Pagado</div>' + done.map(card).join('');
   $('buyList').innerHTML = h;
@@ -336,7 +342,7 @@ function buyForm(b){
       <div class="f"><label for="fGrams">Gramos</label><input id="fGrams" type="text" inputmode="decimal" autocomplete="off" value="${esc(f.grams === '' ? '' : String(f.grams).replace('.',','))}" placeholder="2,5"></div>
     </div>
     <div class="f"><label>${esc(W().what)}</label><div class="chips" id="fType">${TYPES.map(t => `<button type="button" class="chip ${t.id===f.type?'on':''}" data-t="${t.id}">${esc(typeName(t.id))}</button>`).join('')}</div></div>
-    <div class="f"><label for="fDealer">${esc(W().who)}</label><select id="fDealer">${opts}</select></div>
+    <div class="f ${isTab()?'hidden':''}"><label for="fDealer">${esc(W().who)}</label><select id="fDealer">${opts}</select></div>
     <div class="f"><label for="fDate">Fecha</label><input id="fDate" type="date" max="${todayKey()}" value="${esc(f.date)}"></div>
     <div class="f"><label>Qué tal era</label><div id="fRate">${leaves(f.rating,'data-r')}</div></div>
     <button class="toggle" id="fPaid" type="button">Pagado <span class="sw ${f.paid?'on':''}"></span></button>
@@ -360,7 +366,7 @@ function buyForm(b){
 /* ---------- DEALERS ---------- */
 function renderDealers(){
   $('addDealer').textContent = W().addDealer;
-  if(!S.dealers.length){ $('dealerList').innerHTML = `<div class="empty">${S.settings.discreet?'':'<img src="img/joint-v2.webp" alt="">'}Añade tus ${esc(W().dealers)} para puntuarlos</div>`; return; }
+  if(!S.dealers.length){ $('dealerList').innerHTML = `<div class="empty">${S.settings.discreet?'':`<img src="${isTab() ? 'img/cig-v1.webp' : 'img/joint-v2.webp'}" alt="">`}Añade tus ${esc(W().dealers)} para puntuarlos</div>`; return; }
   const list = [...S.dealers].sort((a,b) => (b.rating||0) - (a.rating||0) || dealerLabel(a).localeCompare(dealerLabel(b)));
   $('dealerList').innerHTML = list.map(d => {
     const buys = S.buys.filter(b => b.dealer === d.id);
@@ -500,7 +506,7 @@ function renderStats(){
       </div><button class="wbtn no-b" id="stockReset">Empezar a contar desde hoy</button>`
       : '<p class="muted">Apunta los gramos cuando pilles y aquí verás cuánto te queda y cuándo se acaba.</p>'}
     </section>
-    <section class="card"><h2>€/g por ${esc(W().dealer)}</h2>
+    <section class="card ${isTab()?'hidden':''}"><h2>€/g por ${esc(W().dealer)}</h2>
       ${rows.length && !S.settings.hideMoney ? rows.map((r,i) => `<div class="rank"><span class="n">${i+1}</span><span class="t"><b>${esc(dealerLabel(r.d))}</b><span>${r.q?r1(r.q)+'/5 de nota':'sin nota'}</span>${i===0||(bestVal && r===bestVal)?`<span style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px">${i===0?'<span class="best" style="margin:0">Más barato</span>':''}${bestVal && r===bestVal?'<span class="best" style="margin:0">Mejor calidad/precio</span>':''}</span>`:''}</span><b>${r1(r.ppg)} €/g</b></div>`).join('')
         : `<p class="muted">${S.settings.hideMoney ? 'Importes ocultos.' : 'Apunta gramos y precio en tus compras para comparar.'}</p>`}
     </section>
@@ -513,11 +519,33 @@ function renderStats(){
 function tg(id, label, on, small){ return `<button class="toggle" id="${id}" type="button" aria-pressed="${!!on}"><span>${label}${small?`<small>${small}</small>`:''}</span><span class="sw ${on?'on':''}"></span></button>`; }
 function bindTg(id, fn){ const el = $(id); if(el) el.onclick = () => { const on = !el.querySelector('.sw').classList.contains('on'); el.querySelector('.sw').classList.toggle('on', on); el.setAttribute('aria-pressed', on); fn(on); }; }
 
+const MODES_UI = [
+  { id:'weed',  n:'Weed',   d:'Porros y verde', img:'img/joint-v2.webp' },
+  { id:'tabaco',n:'Tabaco', d:'Cigarros, sin dealers', img:'img/cig-v1.webp' },
+  { id:'mixto', n:'Mixto',  d:'Porro con tabaco', img:'img/joint-v2.webp' }
+];
+function setMode(m){
+  const s = S.settings; if(s.mode === m && s.mode) return;
+  const g = s.gPerJoint;
+  s.mode = m;
+  if(m === 'tabaco' && Math.abs(g - 0.33) < .001) s.gPerJoint = 0.8;
+  if(m !== 'tabaco' && Math.abs(g - 0.8) < .001) s.gPerJoint = 0.33;
+  if(tab === 'dealers' && isTab()) switchTab('tracker');
+  touchSettings(); applyLook(); renderAll();
+}
+function modePicker(){
+  openSheet(`<h2>¿Qué cuentas?</h2><p class="muted" style="margin:0 0 12px">Elige tu perfil. Lo puedes cambiar luego en Ajustes.</p>
+    <div class="modes">${MODES_UI.map(m => `<button class="modeb" data-pick="${m.id}"><img src="${m.img}" alt=""><b>${m.n}</b><small>${m.d}</small></button>`).join('')}</div>`);
+  $('sheet').querySelectorAll('[data-pick]').forEach(b => b.onclick = () => { setMode(b.dataset.pick); closeSheet(); toast('Perfil: ' + MODES_UI.find(x => x.id === b.dataset.pick).n); });
+}
 function openSettings(scrollTo){
   const s = S.settings, r = s.reduce;
   const logged = !!SES;
   openSheet(`
     <h2>Ajustes</h2>
+
+    <h3>Perfil</h3>
+    <div class="modes">${MODES_UI.map(m => `<button class="modeb ${MODE()===m.id?'on':''}" data-mode="${m.id}"><img src="${m.img}" alt=""><b>${m.n}</b><small>${m.d}</small></button>`).join('')}</div>
 
     <h3>Topes</h3>
     <div class="two">
@@ -536,8 +564,8 @@ function openSettings(scrollTo){
     <button class="wbtn ok-b" id="sSave">Guardar topes</button>
 
     <h3>Privacidad</h3>
-    ${tg('tNick','Mostrar apodos de los dealers', s.useNick, 'Si tienen apodo, se ve el apodo en toda la app')}
-    ${S.dealers.length ? `<div class="f" id="nickList">${S.dealers.map(d => `<label for="nk-${esc(d.id)}" style="margin-top:8px">${esc(d.name || d.nick || '—')}</label><input id="nk-${esc(d.id)}" data-nick="${esc(d.id)}" value="${esc(d.nick)}" placeholder="Apodo" autocomplete="off">`).join('')}<button class="wbtn no-b" id="saveNicks">Guardar apodos</button></div>` : ''}
+    ${isTab() ? '' : tg('tNick','Mostrar apodos de los dealers', s.useNick, 'Si tienen apodo, se ve el apodo en toda la app')}
+    ${S.dealers.length && !isTab() ? `<div class="f" id="nickList">${S.dealers.map(d => `<label for="nk-${esc(d.id)}" style="margin-top:8px">${esc(d.name || d.nick || '—')}</label><input id="nk-${esc(d.id)}" data-nick="${esc(d.id)}" value="${esc(d.nick)}" placeholder="Apodo" autocomplete="off">`).join('')}<button class="wbtn no-b" id="saveNicks">Guardar apodos</button></div>` : ''}
     ${tg('tDisc','Modo discreto', s.discreet, 'Nombre neutro “WT”, sin porros ni hojas, palabras neutras')}
     ${tg('tHide','Ocultar importes', s.hideMoney, 'Los euros salen como •• €')}
 
@@ -578,6 +606,7 @@ function openSettings(scrollTo){
     s.reduce = { on, from, target: Math.min(target, from), start: on ? (r.on && r.start && r.from === from ? r.start : key(monday(today()))) : '' };
     touchSettings(); closeSheet(); renderAll(); toast('Topes guardados');
   };
+  $('sheet').querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { setMode(b.dataset.mode); openSettings(); });
   bindTg('tNick', on => { s.useNick = on; touchSettings(); renderAll(); });
   const sn = $('saveNicks');
   if(sn) sn.onclick = () => { document.querySelectorAll('[data-nick]').forEach(inp => { const d = dealerById(inp.dataset.nick); if(d){ const v = str(inp.value.trim(),40); if(v !== d.nick){ d.nick = v; d.u = Date.now(); } } }); save(); renderAll(); toast('Apodos guardados'); };
@@ -959,18 +988,25 @@ function applyLook(){
   const s = S.settings;
   const dark = s.theme === 'dark' || (s.theme === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-  $('themeColor').setAttribute('content', dark ? '#0F1A10' : '#E9F4DF');
-  $('logoFull').classList.toggle('hidden', s.discreet);
+  const tcol = { weed:['#0F1A10','#E9F4DF'], tabaco:['#1C140D','#F1E6D8'], mixto:['#16190C','#EDE6CC'] }[MODE()];
+  document.documentElement.dataset.mode = s.discreet ? 'weed' : MODE();
+  $('themeColor').setAttribute('content', dark ? tcol[0] : tcol[1]);
+  document.querySelectorAll('.gate-j').forEach(i => i.src = isTab() ? 'img/cig-v1.webp' : 'img/joint-v2.webp');
+  $('gateSub').textContent = 'Tu cuenta guarda todo por ti. Cuenta tus ' + W().many + ' sin perder nada.';
+  document.querySelector('#tabs [data-tab="dealers"]').classList.toggle('hidden', isTab());
+  $('logoFull').classList.toggle('hidden', s.discreet || isTab());
+  $('logoCig').classList.toggle('hidden', s.discreet || !isTab());
   $('logoNeutral').classList.toggle('hidden', !s.discreet);
   $('appName').textContent = W().app;
   $('hdrSub').textContent = tabSub();
-  document.title = s.discreet ? 'WT' : 'WT · Simple Weed Tracker';
+  document.title = s.discreet ? 'WT' : 'WT · ' + W().app;
   document.querySelectorAll('[data-w]').forEach(el => el.textContent = W()[el.dataset.w]);
   $('lockNow').classList.toggle('hidden', !SEC.pinHash);
   if(window.WTfx) WTfx.look();
 }
 const tabSub = () => ({ tracker: W().sub, buys: 'Lo que te gastas', stats: 'Cómo vas', dealers: S.settings.discreet ? 'Tus contactos' : 'Tus dealers, puntuados', shop: 'Papelas, temas y ceniza' })[tab];
 function switchTab(t){
+  if(t === 'dealers' && isTab()) t = 'tracker';
   const prev = tab; tab = t;
   document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x.dataset.tab === t));
   ['tracker','buys','stats','dealers','shop'].forEach(x => $('tab-'+x).classList.toggle('hidden', x !== t));
@@ -1002,7 +1038,7 @@ function renderAll(){
 /* ---------- pantalla de inicio ---------- */
 const LS_GATE = 'wt-gate';
 function gateOn(){ $('gate').classList.remove('hidden'); $('themeColor').setAttribute('content', '#0F1A10'); }
-function gateOff(){ $('gate').classList.add('hidden'); applyLook(); try{ localStorage.setItem(LS_GATE, '1'); }catch(e){} }
+function gateOff(){ $('gate').classList.add('hidden'); applyLook(); try{ localStorage.setItem(LS_GATE, '1'); }catch(e){} if(!S.settings.mode) setTimeout(modePicker, 350); }
 $('gLogin').onclick = () => accountForm('login');
 $('gSignup').onclick = () => accountForm('signup');
 $('gSkip').onclick = gateOff;
@@ -1013,6 +1049,7 @@ closeSheet = function(){ _closeSheet(); if(SES) gateOff(); };
 try{ if(!SES && !localStorage.getItem(LS_GATE)) gateOn(); }catch(e){}
 applyLook(); netState(); renderAll();
 if(SEC.pinHash) showLock('unlock');
+if(!S.settings.mode && $('gate').classList.contains('hidden')) setTimeout(modePicker, 600);
 if('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) { const had = !!navigator.serviceWorker.controller; let rl = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => { if(had && !rl){ rl = true; location.reload(); } });
   navigator.serviceWorker.register('sw.js').then(r => r.update && r.update()).catch(() => {}); }

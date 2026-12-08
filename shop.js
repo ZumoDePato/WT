@@ -95,7 +95,7 @@ window.WTfx = (() => {
     const o = op.getBoundingClientRect(), hr = cv.parentElement.getBoundingClientRect();
     const bl = o.left - op.scrollLeft + im.offsetLeft - hr.left, bt = o.top - op.scrollTop + im.offsetTop - hr.top;
     let th = 0; const m = getComputedStyle(im).transform; if(m && m !== 'none'){ const v = m.match(/matrix\(([^)]+)\)/); if(v){ const q = v[1].split(',').map(Number); th = Math.atan2(q[1], q[0]); } }
-    const ox = w * .2, oy = h * .8, dx = w * .83 - ox, dy = h * .575 - oy, c = Math.cos(th), sn = Math.sin(th);
+    const ct = isTab(), ox = w * .2, oy = h * .8, dx = w * (ct ? .885 : .83) - ox, dy = h * (ct ? .56 : .575) - oy, c = Math.cos(th), sn = Math.sin(th);
     return { x: bl + ox + dx * c - dy * sn, y: bt + oy + dx * sn + dy * c };
   }
   function spawn(n, pileTop, chunky){
@@ -239,6 +239,7 @@ function updateCoinUi(){
   if(tab === 'shop' && $('tab-shop').querySelector('.shopbal b')) $('tab-shop').querySelector('.shopbal b').textContent = S.settings.coins || 0;
   $('coinN').textContent = S.settings.coins || 0;
   document.documentElement.dataset.pal = (S.settings.discreet ? 'mint' : (PALS.find(p => p.id === S.settings.pal) ? S.settings.pal : 'mint'));
+  if(document.documentElement.dataset.pal === 'mint') document.documentElement.dataset.pal = MODE() === 'weed' || S.settings.discreet ? 'mint' : MODE();
 }
 /* papelas: cada dispositivo apunta lo ganado y lo gastado; el saldo es la suma de todos (se sincroniza sin perder nada) */
 function ensureCw(){
