@@ -58,6 +58,9 @@
 .shopb:disabled{opacity:.45}.shopb.on:disabled{opacity:1}
 
 /* modo tabaco / mixto */
+.round{position:relative}.plbl{position:absolute;bottom:-21px;left:50%;transform:translateX(-50%);font-size:12px;font-style:normal;font-weight:700;color:var(--muted);white-space:nowrap}
+.ctrl.mix{gap:16px;margin-bottom:22px}
+.round.plus.piti{background:#7A4B28;color:#fff;box-shadow:0 6px 0 #4A2C16}
 .modes{display:grid;gap:10px;margin-bottom:6px}
 .modeb{display:flex;align-items:center;gap:12px;text-align:left;padding:12px 14px;border-radius:20px;background:var(--mint);color:var(--text);box-shadow:inset 0 0 0 2px transparent;transition:box-shadow .2s,transform .15s}
 .modeb:active{transform:scale(.98)}.modeb.on{box-shadow:inset 0 0 0 3px var(--g1)}
@@ -494,9 +497,10 @@ nav.tabs svg{width:22px;height:22px}
       <div class="pile" id="pile"></div>
       <div class="big ok" id="bigNum">0</div>
       <div class="sub" id="bigSub"></div>
-      <div class="ctrl">
+      <div class="ctrl" id="ctrl">
         <button class="round minus" id="minus" aria-label="Quitar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg></button>
-        <button class="round plus" id="plus" aria-label="Sumar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg></button>
+        <button class="round plus" id="plus" aria-label="Sumar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg><em class="plbl hidden">Porro</em></button>
+        <button class="round plus piti hidden" id="plus2" aria-label="Sumar piti"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg><em class="plbl hidden">Piti</em></button>
       </div>
     </section>
 

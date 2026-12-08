@@ -95,7 +95,7 @@ window.WTfx = (() => {
     const o = op.getBoundingClientRect(), hr = cv.parentElement.getBoundingClientRect();
     const bl = o.left - op.scrollLeft + im.offsetLeft - hr.left, bt = o.top - op.scrollTop + im.offsetTop - hr.top;
     let th = 0; const m = getComputedStyle(im).transform; if(m && m !== 'none'){ const v = m.match(/matrix\(([^)]+)\)/); if(v){ const q = v[1].split(',').map(Number); th = Math.atan2(q[1], q[0]); } }
-    const ct = isTab(), ox = w * .2, oy = h * .8, dx = w * (ct ? .885 : .83) - ox, dy = h * (ct ? .56 : .575) - oy, c = Math.cos(th), sn = Math.sin(th);
+    const ct = /cig-/.test(im.getAttribute('src') || ''), ox = w * .2, oy = h * .8, dx = w * (ct ? .885 : .83) - ox, dy = h * (ct ? .56 : .575) - oy, c = Math.cos(th), sn = Math.sin(th);
     return { x: bl + ox + dx * c - dy * sn, y: bt + oy + dx * sn + dy * c };
   }
   function spawn(n, pileTop, chunky){

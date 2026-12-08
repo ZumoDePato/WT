@@ -1,5 +1,5 @@
 // WT · funciona sin conexión. Sube VERSION en cada cambio.
-const VERSION = 'wt-v36';
+const VERSION = 'wt-v37';
 const SHELL = ['./', 'index.html', 'app.js', 'shop.js', 'cards.js', 'manifest.webmanifest',
   'img/joint-v2.webp', 'img/joint-lit-v2.webp', 'img/joint-off-v2.webp', 'img/joint-stub.webp', 'img/cig-v1.webp', 'img/cig-lit-v1.webp', 'img/cig-off-v1.webp', 'img/cig-stub.webp', 'img/logo-cig.webp', 'img/leaf-rate.webp', 'img/papela-v2.webp', 'img/logo-badge.png', 'img/logo-leaf3d.webp', 'img/logo-leaf3d-hd.webp',
   'img/icon-192.png', 'img/icon-512.png', 'img/apple-touch-icon.png'];

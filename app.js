@@ -47,7 +47,7 @@ function defSettings(){
            gPerJoint:0.33, stockFrom:'', reduce:{on:false, from:3, target:1, start:''},
            mode:'', coins:0, cw:{}, owned:[], pal:'mint', fx:'ceniza', plants:true, ash:true, bonusDay:'' };
 }
-function def(){ return { v:2, counts:{}, countsU:{}, log:[], buys:[], dealers:[], del:{}, settings:defSettings(), settingsU:0, updatedAt:0 }; }
+function def(){ return { v:2, counts:{}, countsU:{}, pitis:{}, log:[], buys:[], dealers:[], del:{}, settings:defSettings(), settingsU:0, updatedAt:0 }; }
 
 const str = (v, max) => String(v ?? '').slice(0, max);
 function sanitize(d){
@@ -55,6 +55,7 @@ function sanitize(d){
   if(!d || typeof d !== 'object') return o;
   if(d.counts && typeof d.counts === 'object') for(const [k,v] of Object.entries(d.counts)){ const n = Math.round(num(v)); if(DAY_RE.test(k) && n > 0) o.counts[k] = clamp(n,0,99); }
   if(d.countsU && typeof d.countsU === 'object') for(const [k,v] of Object.entries(d.countsU)){ const n = num(v); if(DAY_RE.test(k) && n > 0) o.countsU[k] = n; }
+  if(d.pitis && typeof d.pitis === 'object') for(const [k,v] of Object.entries(d.pitis)){ const n = Math.round(num(v)); if(DAY_RE.test(k) && n > 0 && o.counts[k]) o.pitis[k] = clamp(n,0,o.counts[k]); }
   if(Array.isArray(d.log)) o.log = d.log.map(Number).filter(t => isFinite(t) && t > 1e12 && t < 4e12).slice(-20000);
   const ids = new Set();
   const cleanId = v => { let id = String(v ?? ''); if(!ID_RE.test(id) || ids.has(id)) id = uid(); ids.add(id); return id; };
@@ -67,7 +68,7 @@ function sanitize(d){
   if(Array.isArray(d.buys)) o.buys = d.buys.filter(x => x && typeof x === 'object').slice(0,5000).map(x => {
     const g = num(x.grams);
     return { id: cleanId(x.id), date: DAY_RE.test(x.date) ? x.date : todayKey(),
-      amount: clamp(num(x.amount)||0, 0, 100000), grams: isFinite(g) && g > 0 ? clamp(g,0,10000) : '',
+      kind: x.kind === 'piti' ? 'piti' : '', amount: clamp(num(x.amount)||0, 0, 100000), grams: isFinite(g) && g > 0 ? clamp(g,0,10000) : '',
       type: TYPE_IDS.includes(x.type) ? x.type : 'maria', dealer: dealerIds.has(x.dealer) ? x.dealer : '',
       rating: clamp(Math.round(num(x.rating))||0,0,5), paid: x.paid !== false, u: num(x.u)||0 };
   });
@@ -115,14 +116,18 @@ const WORDS = {
 };
 WORDS.tabaco = { ...WORDS.normal, app:'Simple Tabaco Tracker', sub:'Lleva la cuenta, sin agobios', one:'cigarro', many:'cigarros', tBuys:'Gastos',
              addBuy:'+ He comprado', buyTitle:'He comprado' };
-WORDS.mixto = { ...WORDS.normal, app:'Simple Mixto Tracker', one:'mixto', many:'mixtos', addBuy:'+ He pillado' };
+WORDS.mixto = { ...WORDS.normal, app:'Simple Mixto Tracker', one:'fumada', many:'fumadas', addBuy:'+ He pillado' };
+WORDS.normal.jn = 'porro'; WORDS.tabaco.jn = 'cigarro'; WORDS.mixto.jn = 'porro'; WORDS.discreet.jn = 'vez';
+const plJ = n => n === 1 ? W().jn : (W().jn === 'vez' ? 'veces' : W().jn + 's');
+const isMix = () => MODE() === 'mixto' && !S.settings.discreet;
+const kindOf = b => b && b.kind === 'piti' ? 'piti' : 'porro';
 const MODE = () => ['tabaco','mixto'].includes(S.settings.mode) ? S.settings.mode : 'weed';
 const isTab = () => MODE() === 'tabaco' && !S.settings.discreet;
 const W = () => S.settings.discreet ? WORDS.discreet : WORDS[MODE() === 'weed' ? 'normal' : MODE()];
 const TYPES_TAB = ['Paquete','Liar','Puros','Otro'];
 const plural = n => n === 1 ? W().one : W().many;
 const typeOf = id => TYPES.find(t => t.id === id) || TYPES[3];
-const typeName = id => S.settings.discreet ? 'Tipo ' + 'ABCD'[Math.max(0, TYPE_IDS.indexOf(id))] : isTab() ? TYPES_TAB[Math.max(0, TYPE_IDS.indexOf(id))] : typeOf(id).name;
+const typeName = (id, kd) => S.settings.discreet ? 'Tipo ' + 'ABCD'[Math.max(0, TYPE_IDS.indexOf(id))] : (isTab() || kd === 'piti') ? TYPES_TAB[Math.max(0, TYPE_IDS.indexOf(id))] : typeOf(id).name;
 const money = n => S.settings.hideMoney ? '•• €' : (Math.round(n*100)/100).toLocaleString('es-ES') + ' €';
 const dealerLabel = d => { if(!d) return W().noDealer; const s = S.settings; return (s.useNick && d.nick) ? d.nick : (d.name || d.nick || '—'); };
 const dealerById = id => S.dealers.find(d => d.id === id);
@@ -143,22 +148,25 @@ const cnt = k => S.counts[k] || 0;
 const lvl = (n, cap) => n <= 0 ? '' : n < cap ? 'ok' : n === cap ? 'warn' : 'over';
 
 /* ---------- imágenes ---------- */
-function jointImg(kind, style){
+function jointImg(kind, style, force){
   if(S.settings.discreet) return `<span class="dot ${kind==='ghost'?'ghost':''}"></span>`;
-  const c = isTab(), src = kind === 'lit' ? (c ? 'img/cig-lit-v1.webp' : 'img/joint-lit-v2.webp') : kind === 'off' ? (c ? 'img/cig-off-v1.webp' : 'img/joint-off-v2.webp') : kind === 'stub' ? (c ? 'img/cig-stub.webp' : 'img/joint-stub.webp') : (c ? 'img/cig-v1.webp' : 'img/joint-v2.webp');
+  const c = force ? force === 'cig' : isTab(), src = kind === 'lit' ? (c ? 'img/cig-lit-v1.webp' : 'img/joint-lit-v2.webp') : kind === 'off' ? (c ? 'img/cig-off-v1.webp' : 'img/joint-off-v2.webp') : kind === 'stub' ? (c ? 'img/cig-stub.webp' : 'img/joint-stub.webp') : (c ? 'img/cig-v1.webp' : 'img/joint-v2.webp');
   return `<img class="joint ${kind==='lit'?'jl':''}" src="${src}" alt="" draggable="false" style="${style||''}">`;
 }
 function pileHtml(n, isToday){
   if(n === 0) return S.settings.discreet ? '<span class="dot ghost"></span>' : jointImg('ghost', 'width:100px;opacity:.25');
   if(S.settings.discreet){ let h=''; for(let i=0;i<Math.min(n,8);i++) h += '<span class="dot"></span>'; if(n>8) h += `<span class="more">+${n-8}</span>`; return h; }
   const shown = Math.min(n, 6), extra = n - shown, lit = isToday ? 1 : 0, rest = shown - lit;
+  const p = isMix() ? Math.min(n, (S.pitis || {})[key(sel)] || 0) : 0, ks = [];
+  (lastKind === 'piti' ? [['porro', n - p], ['piti', p]] : [['piti', p], ['porro', n - p]]).forEach(([kd, c]) => { for(let i = 0; i < c; i++) ks.push(kd); });
+  const vis = ks.slice(-shown), fk = i => isMix() ? (vis[i] === 'piti' ? 'cig' : 'joint') : undefined;
   const avail = ($('pile').clientWidth || 320) - (extra ? 34 : 0);
   const L = lit ? Math.min(112, avail * .38) : 0;
   // las anteriores ya fumadas: chustas, a la misma escala que el porro entero
   const w = rest ? Math.min(44, (avail - L - 8) / (rest * 1.08)) : 0;
   let h = '';
-  for(let i=0;i<rest;i++) h += jointImg('stub', `width:${w}px;margin:0 ${w*.04}px 4px`);
-  if(lit) h += jointImg('lit', `width:${L}px;margin-left:${rest ? 6 : 0}px`);
+  for(let i=0;i<rest;i++) h += jointImg('stub', `width:${w}px;margin:0 ${w*.04}px 4px`, fk(i));
+  if(lit) h += jointImg('lit', `width:${L}px;margin-left:${rest ? 6 : 0}px`, fk(vis.length - 1));
   if(extra) h += `<span class="more">+${extra}</span>`;
   return h;
 }
@@ -253,13 +261,17 @@ function renderTracker(){
      <div class="stat"><b style="color:${overDays?'var(--over)':'var(--g1)'}">${overDays}</b><span>días pasado</span></div>`;
 }
 
-let lastBump = null;
-function bump(delta, silent){
+let lastBump = null, lastKind = 'porro';
+function bump(delta, silent, kind){
   const k = key(sel); if(k > todayKey()) return;
   const before = cnt(k), n = Math.max(0, before + delta);
   if(n === before) return;
+  const mix = isMix(), p = (S.pitis || {})[k] || 0; let kd = kind || (delta > 0 ? 'porro' : lastKind);
+  if(delta < 0 && mix){ if(kd === 'piti' && p <= 0) kd = 'porro'; else if(kd === 'porro' && before - p <= 0) kd = 'piti'; }
   if(n) S.counts[k] = n; else delete S.counts[k];
   S.countsU[k] = Date.now();
+  S.pitis = S.pitis || {}; { const np = mix ? Math.max(0, Math.min(n, p + (kd === 'piti' ? delta : 0))) : Math.min(n, p); if(np) S.pitis[k] = np; else delete S.pitis[k]; }
+  if(mix && delta > 0) lastKind = kd;
   if(delta > 0){
     const isToday = k === todayKey();
     S.log.push(isToday ? Date.now() : parse(k).getTime() + 12*3600e3);
@@ -271,14 +283,15 @@ function bump(delta, silent){
   if(delta > 0 && !silent && window.plusFx) plusFx();
   const b = $('bigNum'); b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop');
   if(navigator.vibrate) navigator.vibrate(delta>0 ? 15 : 8);
-  if(!silent) toast(delta > 0 ? `+1 · ${n} ${plural(n)}` : `−1 · ${n} ${plural(n)}`, 'Deshacer', () => { sel = parse(k); bump(-delta, true); });
+  if(!silent) toast((delta > 0 ? '+1' : '−1') + (mix ? ` ${kd} · ${n} ${plural(n)}` : ` · ${n} ${plural(n)}`), 'Deshacer', () => { sel = parse(k); bump(-delta, true, kd); });
 }
 function selectDay(dk){
   if(dk > todayKey()) dk = todayKey();
   sel = parse(dk); weekStart = monday(sel); monthView = new Date(sel.getFullYear(), sel.getMonth(), 1);
   renderTracker(); window.scrollTo({top:0, behavior:'smooth'});
 }
-$('plus').onclick = () => bump(1);
+$('plus').onclick = () => bump(1, false, 'porro');
+$('plus2').onclick = () => bump(1, false, 'piti');
 $('minus').onclick = () => bump(-1);
 $('dPrev').onclick = () => selectDay(key(addDays(sel,-1)));
 $('dNext').onclick = () => selectDay(key(addDays(sel,1)));
@@ -307,12 +320,12 @@ function renderBuys(){
   const sorted = [...S.buys].sort((a,b) => b.date.localeCompare(a.date) || (b.u||0)-(a.u||0));
   const pend = sorted.filter(b => !b.paid), done = sorted.filter(b => b.paid);
   const card = b => {
-    const ty = typeOf(b.type), ago = daysBetween(parse(b.date), today());
-    const meta = [dealerLabel(dealerById(b.dealer)), fmt(parse(b.date),{day:'numeric',month:'short'}), b.grams && !isTab() ? r1(b.grams)+' g' : ''].filter(Boolean).join(' · ');
+    const ty = typeOf(b.type), ago = daysBetween(parse(b.date), today()), kd = kindOf(b), pt = kd === 'piti' || isTab();
+    const meta = [isMix() ? (pt ? 'Piti' : 'Porro') : '', pt ? '' : dealerLabel(dealerById(b.dealer)), fmt(parse(b.date),{day:'numeric',month:'short'}), b.grams && !pt ? r1(b.grams)+' g' : ''].filter(Boolean).join(' · ');
     return `<div class="item">
       <button class="row" style="flex:1;min-width:0;gap:12px;text-align:left" data-buy="${esc(b.id)}" aria-label="Editar">
-        <span class="tdot" style="background:${ty.color}">${S.settings.discreet ? 'ABCD'[TYPE_IDS.indexOf(b.type)] : esc(ty.name.slice(0,2))}</span>
-        <span class="t"><b>${money(b.amount)} · ${esc(typeName(b.type))}</b><span>${esc(meta)}</span>${b.rating?leaves(b.rating,null,true):''}</span>
+        <span class="tdot" style="background:${ty.color}">${S.settings.discreet ? 'ABCD'[TYPE_IDS.indexOf(b.type)] : esc(typeName(b.type, kd).slice(0,2))}</span>
+        <span class="t"><b>${money(b.amount)} · ${esc(typeName(b.type, kd))}</b><span>${esc(meta)}</span>${b.rating?leaves(b.rating,null,true):''}</span>
       </button>
       ${b.paid ? '<span class="paid" aria-label="Pagado"><svg><use href="#i-check"/></svg></span>' : `<button class="pay ${ago>=7?'late':''}" data-pay="${esc(b.id)}">Pagar${ago>=7?' !':''}</button>`}
     </div>`;
@@ -333,22 +346,25 @@ $('addBuy').onclick = () => buyForm();
 
 function buyForm(b){
   const isNew = !b;
-  const f = b ? {...b} : {id:uid(), date:todayKey(), amount:'', grams:'', type:'maria', dealer:'', rating:0, paid:true};
+  const f = b ? {...b} : {id:uid(), date:todayKey(), kind:'', amount:'', grams:'', type:'maria', dealer:'', rating:0, paid:true};
   const opts = `<option value="">— ${esc(W().noDealer)} —</option>` + S.dealers.map(d => `<option value="${esc(d.id)}" ${d.id===f.dealer?'selected':''}>${esc(dealerLabel(d))}</option>`).join('');
   openSheet(`
     <h2>${isNew ? esc(W().buyTitle) : 'Editar compra'}</h2>
+    ${isMix() ? `<div class="f"><div class="chips" id="fKind"><button type="button" class="chip ${f.kind!=='piti'?'on':''}" data-k="porro">Porro</button><button type="button" class="chip ${f.kind==='piti'?'on':''}" data-k="piti">Piti</button></div></div>` : ''}
     <div class="two">
       <div class="f"><label for="fAmount">Cuánto (€)</label><input id="fAmount" type="text" inputmode="decimal" autocomplete="off" value="${esc(f.amount === '' ? '' : String(f.amount).replace('.',','))}" placeholder="20"></div>
-      <div class="f ${isTab()?'hidden':''}"><label for="fGrams">Gramos</label><input id="fGrams" type="text" inputmode="decimal" autocomplete="off" value="${esc(f.grams === '' ? '' : String(f.grams).replace('.',','))}" placeholder="2,5"></div>
+      <div class="f ${isTab()||(isMix()&&f.kind==='piti')?'hidden':''}" id="fGramsBox"><label for="fGrams">Gramos</label><input id="fGrams" type="text" inputmode="decimal" autocomplete="off" value="${esc(f.grams === '' ? '' : String(f.grams).replace('.',','))}" placeholder="2,5"></div>
     </div>
-    <div class="f"><label>${esc(W().what)}</label><div class="chips" id="fType">${TYPES.map(t => `<button type="button" class="chip ${t.id===f.type?'on':''}" data-t="${t.id}">${esc(typeName(t.id))}</button>`).join('')}</div></div>
-    <div class="f ${isTab()?'hidden':''}"><label for="fDealer">${esc(W().who)}</label><select id="fDealer">${opts}</select></div>
+    <div class="f"><label>${esc(W().what)}</label><div class="chips" id="fType">${TYPES.map(t => `<button type="button" class="chip ${t.id===f.type?'on':''}" data-t="${t.id}">${esc(typeName(t.id, f.kind))}</button>`).join('')}</div></div>
+    <div class="f ${isTab()||(isMix()&&f.kind==='piti')?'hidden':''}" id="fDealerBox"><label for="fDealer">${esc(W().who)}</label><select id="fDealer">${opts}</select></div>
     <div class="f"><label for="fDate">Fecha</label><input id="fDate" type="date" max="${todayKey()}" value="${esc(f.date)}"></div>
     <div class="f"><label>Qué tal era</label><div id="fRate">${leaves(f.rating,'data-r')}</div></div>
     <button class="toggle" id="fPaid" type="button">Pagado <span class="sw ${f.paid?'on':''}"></span></button>
     <div class="err hidden" id="fErr"></div>
     <div class="btns">${isNew ? '<button class="no-b" data-close>Cancelar</button>' : '<button class="del-b" id="fDel">Borrar</button>'}<button class="ok-b" id="fSave">Guardar</button></div>
   `);
+  if(isMix()) $('fKind').onclick = e => { const c = e.target.closest('[data-k]'); if(!c) return; f.kind = c.dataset.k === 'piti' ? 'piti' : ''; [...$('fKind').children].forEach(x => x.classList.toggle('on', x === c));
+    $('fGramsBox').classList.toggle('hidden', f.kind === 'piti'); $('fDealerBox').classList.toggle('hidden', f.kind === 'piti'); [...$('fType').children].forEach(x => x.textContent = typeName(x.dataset.t, f.kind)); };
   $('fType').onclick = e => { const c = e.target.closest('[data-t]'); if(!c) return; f.type = c.dataset.t; [...$('fType').children].forEach(x => x.classList.toggle('on', x===c)); };
   $('fRate').onclick = e => { const r = e.target.closest('[data-r]'); if(!r) return; f.rating = +r.dataset.r === f.rating ? 0 : +r.dataset.r; $('fRate').innerHTML = leaves(f.rating,'data-r'); popLeaves($('fRate')); };
   $('fPaid').onclick = () => { f.paid = !f.paid; $('fPaid').querySelector('.sw').classList.toggle('on', f.paid); };
@@ -356,7 +372,7 @@ function buyForm(b){
     const a = num($('fAmount').value), g = num($('fGrams').value), dt = $('fDate').value;
     if(!(a > 0)){ $('fErr').textContent = 'Pon cuánto te ha costado (por ejemplo 20 o 7,5)'; $('fErr').classList.remove('hidden'); $('fAmount').focus(); return; }
     f.amount = Math.round(a*100)/100; f.grams = g > 0 ? Math.round(g*100)/100 : '';
-    f.dealer = $('fDealer').value; f.date = DAY_RE.test(dt) && dt <= todayKey() ? dt : todayKey(); f.u = Date.now();
+    f.dealer = $('fDealer').value; if(isMix() && f.kind === 'piti'){ f.grams = ''; f.dealer = ''; } if(!isMix()) f.kind = ''; f.date = DAY_RE.test(dt) && dt <= todayKey() ? dt : todayKey(); f.u = Date.now();
     if(isNew) S.buys.push(f); else Object.assign(b, f);
     save(); closeSheet(); renderAll();
   };
@@ -441,6 +457,16 @@ function streaks(){
   if(cnt(todayKey())) cur = 0;
   return {cur, best};
 }
+function mixCard(){
+  const t = today(), since = key(addDays(t, -29)), ms = key(new Date(t.getFullYear(), t.getMonth(), 1));
+  const sum = (from, src) => Object.entries(src).filter(([k]) => k >= from).reduce((x, [, v]) => x + v, 0);
+  const row = (lab, from) => { const tot = sum(from, S.counts), pi = sum(from, S.pitis || {}); return `<div class="kv"><span>${lab}</span><b>${tot - pi} porros · ${pi} pitis</b></div>`; };
+  const spend = (kd, from) => S.buys.filter(b => kindOf(b) === kd && b.date >= from).reduce((x, b) => x + b.amount, 0);
+  return `<section class="card"><h2>Porros y pitis</h2><div style="margin-top:8px">
+    ${row('Este mes', ms)}${row('Últimos 30 días', since)}${row('Desde el principio', '0000')}
+    <div class="kv"><span>Gastado este mes en porros</span><b>${money(spend('porro', ms))}</b></div>
+    <div class="kv"><span>Gastado este mes en pitis</span><b>${money(spend('piti', ms))}</b></div></div></section>`;
+}
 function renderStats(){
   const t = today(), ws = monday(t), dow = (t.getDay()+6)%7 + 1;
   const thisW = sumRange(ws, dow), lastW = sumRange(addDays(ws,-7), dow), lastFull = sumRange(addDays(ws,-7), 7);
@@ -498,11 +524,12 @@ function renderStats(){
       ${hasHours ? `<div class="muted" style="margin-top:6px">Sobre todo hacia las <b>${topH}:00</b></div><div class="hours">${hrs.map(h => `<i style="height:${Math.max(3,h/maxH*100)}%"></i>`).join('')}</div><div class="hlab"><span>0h</span><span>6h</span><span>12h</span><span>18h</span><span>23h</span></div>`
         : '<p class="muted">Se irá llenando con la hora de cada + que pulses desde hoy.</p>'}
     </section>
+    ${isMix() ? mixCard() : ''}
     <section class="card ${isTab()?'hidden':''}"><h2>Stock</h2>
       ${gIn ? `<div style="margin-top:8px">
-        <div class="kv"><span>Te queda aprox.</span><b>${r1(Math.max(0,left))} g · ${leftJ} ${plural(leftJ)}</b></div>
+        <div class="kv"><span>Te queda aprox.</span><b>${r1(Math.max(0,left))} g · ${leftJ} ${plJ(leftJ)}</b></div>
         <div class="kv"><span>Se acaba en</span><b>${daysLeft===null?'—':daysLeft+' '+(daysLeft===1?'día':'días')}</b></div>
-        <div class="kv"><span>Cuento ${r1(S.settings.gPerJoint)} g por ${W().one}</span><b class="muted" style="font-size:14px">cámbialo en ajustes</b></div>
+        <div class="kv"><span>Cuento ${r1(S.settings.gPerJoint)} g por ${W().jn}</span><b class="muted" style="font-size:14px">cámbialo en ajustes</b></div>
       </div><button class="wbtn no-b" id="stockReset">Empezar a contar desde hoy</button>`
       : '<p class="muted">Apunta los gramos cuando pilles y aquí verás cuánto te queda y cuándo se acaba.</p>'}
     </section>
@@ -554,7 +581,7 @@ function openSettings(scrollTo){
     </div>
     <div class="two">
       <div class="f"><label for="sMoney">Gasto al mes (€)</label><input id="sMoney" type="text" inputmode="decimal" value="${String(s.moneyCap).replace('.',',')}"></div>
-      <div class="f ${isTab()?'hidden':''}"><label for="sGpj">Gramos por ${W().one}</label><input id="sGpj" type="text" inputmode="decimal" value="${String(s.gPerJoint).replace('.',',')}"></div>
+      <div class="f ${isTab()?'hidden':''}"><label for="sGpj">Gramos por ${W().jn}</label><input id="sGpj" type="text" inputmode="decimal" value="${String(s.gPerJoint).replace('.',',')}"></div>
     </div>
     ${tg('tReduce','Bajar el tope poco a poco', r.on, 'Cada lunes el tope diario baja 1 hasta tu objetivo')}
     <div class="two ${r.on?'':'hidden'}" id="reduceBox">
@@ -861,7 +888,7 @@ async function decrypt(doc, raw){
 function merge(a, b){
   const o = def();
   const days = new Set([...Object.keys(a.counts), ...Object.keys(b.counts), ...Object.keys(a.countsU), ...Object.keys(b.countsU)]);
-  days.forEach(d => { const ua = a.countsU[d]||0, ub = b.countsU[d]||0; const v = (ub > ua ? b : a).counts[d] || 0; if(v > 0) o.counts[d] = v; const u = Math.max(ua,ub); if(u) o.countsU[d] = u; });
+  days.forEach(d => { const ua = a.countsU[d]||0, ub = b.countsU[d]||0; const v = (ub > ua ? b : a).counts[d] || 0; if(v > 0) o.counts[d] = v; const u = Math.max(ua,ub); if(u) o.countsU[d] = u; const pv = Math.min(v, ((ub > ua ? b : a).pitis || {})[d] || 0); if(pv > 0) o.pitis[d] = pv; });
   o.del = {...a.del}; for(const [k,v] of Object.entries(b.del)) o.del[k] = Math.max(o.del[k]||0, v);
   const pick = (la, lb) => { const m = new Map(); [...la, ...lb].forEach(x => { const c = m.get(x.id); if(!c || (x.u||0) > (c.u||0)) m.set(x.id, x); }); return [...m.values()].filter(x => !(o.del[x.id] && o.del[x.id] >= (x.u||0))); };
   o.dealers = pick(a.dealers, b.dealers);
@@ -993,6 +1020,7 @@ function applyLook(){
   $('themeColor').setAttribute('content', dark ? tcol[0] : tcol[1]);
   document.querySelectorAll('.gate-j').forEach(i => i.src = isTab() ? 'img/cig-v1.webp' : 'img/joint-v2.webp');
   $('gateSub').textContent = 'Tu cuenta guarda todo por ti. Cuenta tus ' + W().many + ' sin perder nada.';
+  $('plus2').classList.toggle('hidden', !isMix()); document.querySelectorAll('.plbl').forEach(e => e.classList.toggle('hidden', !isMix())); $('ctrl').classList.toggle('mix', isMix());
   document.querySelector('#tabs [data-tab="dealers"]').classList.toggle('hidden', isTab());
   $('logoFull').classList.toggle('hidden', s.discreet || isTab());
   $('logoCig').classList.toggle('hidden', s.discreet || !isTab());
