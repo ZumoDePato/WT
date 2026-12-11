@@ -405,7 +405,7 @@ const SLABS = {
   hash:  { n:'Hachís',    c1:'#7a5530', c2:'#35251a', edge:'#1d140b', gr:'#120c06', sh:'#ffe9bf', shape:'round', r:11, nf:.55 },
   dry:   { n:'Dry',       c1:'#cbb868', c2:'#8f8140', edge:'#695d2a', gr:'#4f4520', sh:'#fff8cf', shape:'lump',  r:0,  nf:1.1 },
   choco: { n:'Chocolate', c1:'#85512f', c2:'#4b2a17', edge:'#2e1a0e', gr:'#25140a', sh:'#ffd9b8', shape:'round', r:6,  nf:.22 },
-  maria: { n:'Marihuana', c1:'#86b84c', c2:'#2d5a20', edge:'#173512', gr:'#0e2409', sh:'#e6ffc4', shape:'lump', r:0, nf:.75, no:.5, pist:1, img:'img/bud.webp', msk:'img/bud-a.png', ar:.3124 },
+  maria: { n:'Marihuana', c1:'#86b84c', c2:'#2d5a20', edge:'#173512', gr:'#0e2409', sh:'#e6ffc4', shape:'lump', r:0, nf:.75, no:.5, pist:1, img:'img/bud.webp', msk:'img/bud-a.png', ar:.2896 },
   polen: { n:'Polen',     c1:'#dcba5e', c2:'#a98a38', edge:'#7c6527', gr:'#5f4c1d', sh:'#fff6c4', shape:'round', r:17, nf:1.7, no:.28 }
 };
 function slabKind(){
