@@ -399,3 +399,91 @@ $('tab-shop').addEventListener('click', e => {
 $('tab-shop').addEventListener('click', e => { const b = e.target.closest('[data-pack]'); if(b && !b.disabled) openPack(b.getBoundingClientRect()); });
 $('coinBtn').onclick = () => switchTab('shop');
 ensureCw(); updateCoinUi(); dailyBonus(); WTfx.update(cnt(key(sel)));
+
+/* ---------- STOCK: plaquita con cortes ---------- */
+const SLABS = {
+  hash:  { n:'Hachís',    c1:'#7a5530', c2:'#35251a', edge:'#1d140b', gr:'#120c06', sh:'#ffe9bf', shape:'round', r:11, nf:.55 },
+  dry:   { n:'Dry',       c1:'#cbb868', c2:'#8f8140', edge:'#695d2a', gr:'#4f4520', sh:'#fff8cf', shape:'lump',  r:0,  nf:1.1 },
+  choco: { n:'Chocolate', c1:'#85512f', c2:'#4b2a17', edge:'#2e1a0e', gr:'#25140a', sh:'#ffd9b8', shape:'round', r:6,  nf:.22 },
+  polen: { n:'Polen',     c1:'#dcba5e', c2:'#a98a38', edge:'#7c6527', gr:'#5f4c1d', sh:'#fff6c4', shape:'round', r:17, nf:1.7, no:.28 }
+};
+function slabKind(){
+  const k = S.settings.slab; if(SLABS[k]) return k;
+  const lb = [...S.buys].filter(b => kindOf(b) !== 'piti').sort((a, b) => b.date.localeCompare(a.date))[0];
+  return lb && SLABS[lb.type] ? lb.type : 'hash';
+}
+function slabPath(kd, x1, x2, y1, y2){
+  const m = SLABS[kd];
+  if(m.shape === 'round'){ const r = m.r; return `M${x1+r},${y1}H${x2-r}Q${x2},${y1} ${x2},${y1+r}V${y2-r}Q${x2},${y2} ${x2-r},${y2}H${x1+r}Q${x1},${y2} ${x1},${y2-r}V${y1+r}Q${x1},${y1} ${x1+r},${y1}Z`; }
+  let sd = 7; const rnd = () => (sd = sd * 16807 % 2147483647) / 2147483647, P = [], N = 12;
+  for(let i = 0; i <= N; i++) P.push([x1 + 6 + (x2 - x1 - 12) * i / N, y1 + 3 + rnd() * 11]);
+  P.push([x2 + 3, (y1 + y2) / 2 + rnd() * 6 - 3]);
+  for(let i = N; i >= 0; i--) P.push([x1 + 6 + (x2 - x1 - 12) * i / N, y2 - 3 - rnd() * 11]);
+  P.push([x1 - 3, (y1 + y2) / 2 + rnd() * 6 - 3]);
+  const mid = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], n = P.length; let d = 'M' + mid(P[n - 1], P[0]).join(',');
+  for(let i = 0; i < n; i++){ const q = mid(P[i], P[(i + 1) % n]); d += `Q${P[i].join(',')} ${q.join(',')}`; }
+  return d + 'Z';
+}
+function slabSvg(kd, frac, unitFrac){
+  const m = SLABS[kd], X1 = 20, X2 = 320, Y1 = 48, Y2 = 146, W = X2 - X1, x0 = X1 + W * Math.min(1, Math.max(0, frac));
+  const body = slabPath(kd, X1, X2, Y1, Y2), cut = frac > 0.0005, gone = frac >= 0.999;
+  const jag = []; for(let j = 0; j <= 10; j++) jag.push([x0 + (j % 2 ? 2.6 : -2.6) * (j % 3 === 0 ? 1.4 : 1), 30 + j * 13]);
+  const remClip = cut ? `<polygon points="${jag.map(p => p.join(',')).join(' ')} 345,160 345,30"/>` : '<rect x="0" y="0" width="340" height="190"/>';
+  const ghClip = cut ? `<polygon points="0,30 ${jag.map(p => p.join(',')).join(' ')} 0,160"/>` : '';
+  let grooves = ''; const gp = unitFrac * W;
+  for(let x = X1 + gp; x < X2 - 1; x += gp){
+    const on = x > x0 + 1;
+    grooves += on ? `<line x1="${x.toFixed(1)}" y1="${Y1}" x2="${x.toFixed(1)}" y2="${Y2 + 6}" stroke="${m.gr}" stroke-opacity=".75" stroke-width="2"/><line x1="${(x + 1.7).toFixed(1)}" y1="${Y1}" x2="${(x + 1.7).toFixed(1)}" y2="${Y2 + 6}" stroke="${m.sh}" stroke-opacity=".22" stroke-width="1"/>`
+               : `<line x1="${x.toFixed(1)}" y1="${Y1}" x2="${x.toFixed(1)}" y2="${Y2 + 6}" stroke="${m.sh}" stroke-opacity=".45" stroke-width="1.4" stroke-dasharray="4 4"/>`;
+  }
+  let sd = 11; const rnd = () => (sd = sd * 16807 % 2147483647) / 2147483647;
+  let crumbs = ''; if(cut && !gone) for(let i = 0; i < 9; i++) crumbs += `<circle class="crumb" style="animation-delay:${(i * .09 + .5).toFixed(2)}s" cx="${(x0 + rnd() * 18 - 4).toFixed(1)}" cy="${(Y2 + 10 + rnd() * 10).toFixed(1)}" r="${(1 + rnd() * 1.8).toFixed(1)}" fill="${m.c1}"/>`;
+  const knife = cut && !gone ? `<g class="knife" style="transform-origin:${x0}px 52px"><polygon points="${x0-5},22 ${x0+4},22 ${x0+4},52 ${x0-1},60 ${x0-5},52" fill="#dfe3e6" stroke="#8b9399" stroke-width="1.2"/><rect x="${x0-6}" y="2" width="12" height="22" rx="4" fill="#3b2a1d" stroke="#1d140b" stroke-width="1.2"/><circle cx="${x0}" cy="8" r="1.6" fill="#c9a15b"/><circle cx="${x0}" cy="18" r="1.6" fill="#c9a15b"/></g>` : '';
+  const id = k => 'sk' + k;
+  return `<svg class="slab" viewBox="0 0 340 186" role="img" aria-label="Plaquita de ${m.n}">
+  <defs>
+    <linearGradient id="${id('g')}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${m.c1}"/><stop offset="1" stop-color="${m.c2}"/></linearGradient>
+    <linearGradient id="${id('s')}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${m.sh}" stop-opacity=".5"/><stop offset=".4" stop-color="${m.sh}" stop-opacity="0"/></linearGradient>
+    <filter id="${id('nd')}" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="${m.nf}" numOctaves="2" seed="5"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1.6 -.62"/></filter>
+    <filter id="${id('nl')}" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="${m.nf * 1.3}" numOctaves="2" seed="9"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 .95  0 0 0 0 .8  0 0 0 1.5 -.68"/></filter>
+    <clipPath id="${id('b')}"><path d="${body}"/></clipPath>
+    <clipPath id="${id('r')}">${remClip}</clipPath>
+    ${cut ? `<clipPath id="${id('x')}">${ghClip}</clipPath>` : ''}
+  </defs>
+  <ellipse cx="170" cy="${Y2 + 24}" rx="150" ry="9" fill="#000" opacity=".28"/>
+  ${cut ? `<g clip-path="url(#${id('x')})" opacity=".9"><path d="${body}" fill="${m.c1}" fill-opacity=".13" stroke="${m.sh}" stroke-opacity=".5" stroke-width="1.6" stroke-dasharray="5 4"/></g>` : ''}
+  ${gone ? '' : `<g clip-path="url(#${id('r')})">
+    <path d="${body}" transform="translate(0 8)" fill="${m.edge}"/>
+    <path d="${body}" fill="url(#${id('g')})"/>
+    <g clip-path="url(#${id('b')})"><rect x="${X1-6}" y="${Y1-6}" width="${W+12}" height="${Y2-Y1+12}" filter="url(#${id('nd')})" opacity="${m.no || .55}"/><rect x="${X1-6}" y="${Y1-6}" width="${W+12}" height="${Y2-Y1+12}" filter="url(#${id('nl')})" opacity=".5"/><rect x="${X1-6}" y="${Y1-6}" width="${W+12}" height="${Y2-Y1+12}" fill="url(#${id('s')})"/></g>
+    <path d="${body}" fill="none" stroke="${m.sh}" stroke-opacity=".28" stroke-width="1.2"/>
+  </g>`}
+  ${grooves}${crumbs}${knife}
+</svg>`;
+}
+function renderStock(){
+  const el = $('tab-stock'), I = stockInfo(), kd = slabKind(), M = SLABS[kd], gIn = I.gIn;
+  const units = [.25, .5, 1, 2, 5, 10, 20, 50], u = units.find(x => gIn / x <= 24) || 100;
+  const frac = gIn > 0 ? Math.min(1, I.used / gIn) : 0, pct = gIn > 0 ? Math.max(0, Math.round((1 - frac) * 100)) : 0;
+  const nu = n => (Math.round(n * 100) / 100).toLocaleString('es-ES');
+  const over = gIn > 0 && I.left < 0;
+  el.innerHTML = `
+  <section class="stkbox">
+    <div class="stkhead"><div><span class="stkbig">${gIn ? nu(Math.max(0, I.left)) + ' g' : '— g'}</span><small>${gIn ? (over ? 'te has quedado sin plaquita' : '≈ ' + I.leftJ + ' ' + plJ(I.leftJ) + ' por fumar') : 'sin plaquita todavía'}</small></div>
+      ${gIn ? `<div class="stkpct ${pct <= 15 ? 'low' : ''}">${pct}%</div>` : ''}</div>
+    <div class="board">${slabSvg(kd, frac, gIn ? u / gIn : .1)}</div>
+    <div class="stkscale"><span>0 g</span><span>${gIn ? 'cada raya = ' + nu(u) + ' g' : ''}</span><span>${gIn ? nu(gIn) + ' g' : ''}</span></div>
+    <div class="chips stkchips" id="slabKind">${Object.entries(SLABS).map(([k, v]) => `<button type="button" class="chip ${k === kd ? 'on' : ''}" data-sk="${k}"><i style="background:${v.c1}"></i>${v.n}</button>`).join('')}</div>
+  </section>
+  ${gIn ? `<section class="card"><div class="stkgrid">
+      <div><b>${nu(I.used)} g</b><span>fumado (${I.jOut} ${plJ(I.jOut)})</span></div>
+      <div><b>${nu(gIn)} g</b><span>plaquita total</span></div>
+      <div><b>${I.daysLeft === null ? '—' : I.daysLeft + (I.daysLeft === 1 ? ' día' : ' días')}</b><span>te dura aprox.</span></div>
+      <div><b>${nu(I.gp)} g</b><span>por ${W().jn} (en Ajustes)</span></div></div></section>`
+  : `<section class="card"><p class="muted" style="margin:0">Apunta los gramos cuando pilles y aquí verás tu ${M.n.toLowerCase()} irse a cachitos.</p></section>`}
+  <div class="stkbtns"><button class="wbtn" id="stkBuy">+ Apuntar compra</button><button class="wbtn no-b" id="stkReset">Empezar plaquita nueva desde hoy</button></div>`;
+  $('slabKind').onclick = e => { const c = e.target.closest('[data-sk]'); if(!c) return; S.settings.slab = c.dataset.sk; touchSettings(); renderStock(); };
+  $('stkBuy').onclick = () => buyForm();
+  $('stkReset').onclick = async () => { if(await ask('¿Empezar plaquita nueva?', 'Contaremos solo lo que pilles y fumes a partir de hoy.', 'Empezar')){ S.settings.stockFrom = todayKey(); touchSettings(); renderStock(); } };
+}
+window.renderStock = renderStock;

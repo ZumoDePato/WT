@@ -45,7 +45,7 @@ const rand = n => crypto.getRandomValues(new Uint8Array(n));
 function defSettings(){
   return { dayCap:3, weekCap:12, dayCapP:10, weekCapP:60, moneyCap:60, useNick:true, hideMoney:false, discreet:false, theme:'light', themeChosen:false,
            gPerJoint:0.33, stockFrom:'', reduce:{on:false, from:3, target:1, start:''},
-           mode:'', coins:0, cw:{}, owned:[], pal:'mint', fx:'ceniza', plants:true, ash:true, bonusDay:'' };
+           mode:'', slab:'', coins:0, cw:{}, owned:[], pal:'mint', fx:'ceniza', plants:true, ash:true, bonusDay:'' };
 }
 function def(){ return { v:2, counts:{}, countsU:{}, pitis:{}, log:[], buys:[], dealers:[], del:{}, settings:defSettings(), settingsU:0, updatedAt:0 }; }
 
@@ -83,7 +83,7 @@ function sanitize(d){
     discreet: !!s.discreet, themeChosen: !!s.themeChosen,
     theme: !s.themeChosen ? 'light' : ['auto','light','dark'].includes(s.theme) ? s.theme : 'light',
     gPerJoint: clamp(num(s.gPerJoint)||ds.gPerJoint,0.05,5), stockFrom: DAY_RE.test(s.stockFrom) ? s.stockFrom : '',
-    mode: ['weed','tabaco','mixto'].includes(s.mode) ? s.mode : '', cw, coins: Object.keys(cw).length ? clamp(cwBal,0,99999) : clamp(Math.round(num(s.coins)),0,99999), owned: Array.isArray(s.owned) ? [...new Set(s.owned.map(x => String(x)).filter(x => /^[a-z]{2,12}$/.test(x)))].slice(0,40) : [],
+    mode: ['weed','tabaco','mixto'].includes(s.mode) ? s.mode : '', slab: ['hash','dry','choco','polen'].includes(s.slab) ? s.slab : '', cw, coins: Object.keys(cw).length ? clamp(cwBal,0,99999) : clamp(Math.round(num(s.coins)),0,99999), owned: Array.isArray(s.owned) ? [...new Set(s.owned.map(x => String(x)).filter(x => /^[a-z]{2,12}$/.test(x)))].slice(0,40) : [],
     pal: /^[a-z]{2,12}$/.test(s.pal) ? s.pal : 'mint', fx: /^[a-z]{2,12}$/.test(s.fx) ? s.fx : 'ceniza', plants: s.plants !== false, ash: s.ash !== false,
     bonusDay: DAY_RE.test(s.bonusDay) ? s.bonusDay : '',
     reduce: { on: !!(s.reduce && s.reduce.on), from: clamp(Math.round(num(s.reduce?.from))||3,1,50),
@@ -487,6 +487,14 @@ function mixCard(){
     <div class="kv"><span>Gastado este mes en porros</span><b>${money(spend('porro', ms))}</b></div>
     <div class="kv"><span>Gastado este mes en pitis</span><b>${money(spend('piti', ms))}</b></div></div></section>`;
 }
+function stockInfo(){
+  const s = S.settings, sf = s.stockFrom, gp = s.gPerJoint, t = today();
+  const gIn = S.buys.filter(b => b.grams && kindOf(b) !== 'piti' && (!sf || b.date >= sf)).reduce((a, b) => a + b.grams, 0);
+  let jOut = 0; for(const k of Object.keys(S.counts)) if(!sf || k >= sf) jOut += cntJ(k);
+  let d14 = 0; for(let i = 0; i < 14; i++) d14 += cntJ(key(addDays(t, -i)));
+  const used = jOut * gp, left = gIn - used, perDay = d14 / 14, leftJ = Math.max(0, Math.floor(left / gp));
+  return { gIn, jOut, used, left, perDay, leftJ, gp, daysLeft: perDay > 0 ? Math.floor(leftJ / perDay) : null };
+}
 function renderStats(){
   const t = today(), ws = monday(t), dow = (t.getDay()+6)%7 + 1;
   const thisW = sumRange(ws, dow), lastW = sumRange(addDays(ws,-7), dow), lastFull = sumRange(addDays(ws,-7), 7);
@@ -511,12 +519,7 @@ function renderStats(){
   const mchart = months.map((m,i) => `<div class="c"><em>${S.settings.hideMoney?'':Math.round(m.v)}</em><i class="${m.v>S.settings.moneyCap?'over':''} ${i===5?'now':''}" style="height:${Math.max(3,m.v/maxM*100)}%"></i><span>${fmt(m.d,{month:'short'}).replace('.','')}</span></div>`).join('');
 
   // stock
-  const sf = S.settings.stockFrom;
-  const gIn = S.buys.filter(b => b.grams && (!sf || b.date >= sf)).reduce((a,b) => a + b.grams, 0);
-  const jOut = Object.entries(S.counts).filter(([k]) => !sf || k >= sf).reduce((a,[,v]) => a + v, 0);
-  const left = gIn - jOut * S.settings.gPerJoint, perDay = d14/14;
-  const leftJ = Math.max(0, Math.floor(left / S.settings.gPerJoint));
-  const daysLeft = perDay > 0 ? Math.floor(leftJ / perDay) : null;
+  const { gIn, left, leftJ, daysLeft } = stockInfo();
 
   // €/g por dealer
   const rows = S.dealers.map(d => {
@@ -550,7 +553,7 @@ function renderStats(){
         <div class="kv"><span>Te queda aprox.</span><b>${r1(Math.max(0,left))} g · ${leftJ} ${plJ(leftJ)}</b></div>
         <div class="kv"><span>Se acaba en</span><b>${daysLeft===null?'—':daysLeft+' '+(daysLeft===1?'día':'días')}</b></div>
         <div class="kv"><span>Cuento ${r1(S.settings.gPerJoint)} g por ${W().jn}</span><b class="muted" style="font-size:14px">cámbialo en ajustes</b></div>
-      </div><button class="wbtn no-b" id="stockReset">Empezar a contar desde hoy</button>`
+      </div><button class="wbtn" id="goStock">Ver mi plaquita</button><button class="wbtn no-b" id="stockReset">Empezar a contar desde hoy</button>`
       : '<p class="muted">Apunta los gramos cuando pilles y aquí verás cuánto te queda y cuándo se acaba.</p>'}
     </section>
     <section class="card ${isTab()?'hidden':''}"><h2>€/g por ${esc(W().dealer)}</h2>
@@ -558,6 +561,7 @@ function renderStats(){
         : `<p class="muted">${S.settings.hideMoney ? 'Importes ocultos.' : 'Apunta gramos y precio en tus compras para comparar.'}</p>`}
     </section>
     <section class="card"><h2>Gasto por mes</h2><div class="chart">${mchart}</div></section>`;
+  const gs = $('goStock'); if(gs) gs.onclick = () => switchTab('stock');
   const sr = $('stockReset');
   if(sr) sr.onclick = async () => { if(await ask('¿Empezar a contar el stock desde hoy?', 'Lo que pilles a partir de ahora será tu stock.', 'Empezar')){ S.settings.stockFrom = todayKey(); touchSettings(); renderStats(); } };
 }
@@ -1044,6 +1048,7 @@ function applyLook(){
   $('gateSub').textContent = 'Tu cuenta guarda todo por ti. Cuenta tus ' + W().many + ' sin perder nada.';
   $('plus2').classList.toggle('hidden', !isMix()); document.querySelectorAll('.plbl').forEach(e => e.classList.toggle('hidden', !isMix())); $('ctrl').classList.toggle('mix', isMix());
   document.querySelector('#tabs [data-tab="dealers"]').classList.toggle('hidden', isTab());
+  document.querySelector('#tabs [data-tab="stock"]').classList.toggle('hidden', isTab());
   $('logoFull').classList.toggle('hidden', s.discreet || isTab());
   $('logoCig').classList.toggle('hidden', s.discreet || !isTab());
   $('logoNeutral').classList.toggle('hidden', !s.discreet);
@@ -1054,15 +1059,15 @@ function applyLook(){
   $('lockNow').classList.toggle('hidden', !SEC.pinHash);
   if(window.WTfx) WTfx.look();
 }
-const tabSub = () => ({ tracker: W().sub, buys: 'Lo que te gastas', stats: 'Cómo vas', dealers: S.settings.discreet ? 'Tus contactos' : 'Tus dealers, puntuados', shop: 'Papelas, temas y ceniza' })[tab];
+const tabSub = () => ({ tracker: W().sub, buys: 'Lo que te gastas', stats: 'Cómo vas', dealers: S.settings.discreet ? 'Tus contactos' : 'Tus dealers, puntuados', shop: 'Papelas, temas y ceniza', stock: 'Lo que te queda' })[tab];
 function switchTab(t){
-  if(t === 'dealers' && isTab()) t = 'tracker';
+  if((t === 'dealers' || t === 'stock') && isTab()) t = 'tracker';
   const prev = tab; tab = t;
   document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x.dataset.tab === t));
-  ['tracker','buys','stats','dealers','shop'].forEach(x => $('tab-'+x).classList.toggle('hidden', x !== t));
+  ['tracker','buys','stats','stock','dealers','shop'].forEach(x => $('tab-'+x).classList.toggle('hidden', x !== t));
   $('hdrSub').textContent = tabSub();
   renderAll(); window.scrollTo({top:0});
-  if(prev !== t){ const el = $('tab-'+t), o = ['tracker','buys','stats','dealers','shop'];
+  if(prev !== t){ const el = $('tab-'+t), o = ['tracker','buys','stats','stock','dealers','shop'];
     el.style.setProperty('--dx', (o.indexOf(t) > o.indexOf(prev) ? 22 : -22) + 'px'); el.classList.remove('tin'); void el.offsetWidth; el.classList.add('tin'); }
   if(window.WTfx) WTfx.kick();
 }
@@ -1081,6 +1086,7 @@ function renderAll(){
   renderTracker();
   if(tab === 'buys') renderBuys();
   if(tab === 'stats') renderStats();
+  if(tab === 'stock' && window.renderStock) renderStock();
   if(tab === 'dealers') renderDealers();
   if(tab === 'shop' && window.renderShop) renderShop();
 }

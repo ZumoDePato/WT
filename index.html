@@ -57,6 +57,23 @@
 .shopb.buy{background:#F2C230;color:#4a3600}.shopb.on{background:transparent;color:var(--muted);box-shadow:inset 0 0 0 2px var(--mint)}
 .shopb:disabled{opacity:.45}.shopb.on:disabled{opacity:1}
 
+/* stock: plaquita */
+.stkbox{border-radius:28px;padding:16px 14px 14px;color:#F3E6D2;background:radial-gradient(120% 80% at 50% 0%,#52402c 0%,#2c2016 70%);box-shadow:0 10px 28px rgba(40,24,8,.28),inset 0 1px 0 rgba(255,255,255,.08)}
+.stkhead{display:flex;justify-content:space-between;align-items:flex-end;margin:2px 4px 10px}
+.stkbig{font-size:38px;font-weight:800;line-height:1;letter-spacing:-.5px}.stkhead small{display:block;margin-top:4px;color:#CDB99C;font-size:14px;font-weight:600}
+.stkpct{font-size:22px;font-weight:800;padding:6px 14px;border-radius:99px;background:rgba(255,255,255,.1);color:#E9D6B4}.stkpct.low{background:#7a2c1f;color:#ffd9cf}
+.board{border-radius:22px;padding:8px 2px 0;background:repeating-linear-gradient(97deg,rgba(255,255,255,.05) 0 2px,transparent 2px 9px),linear-gradient(180deg,#b88a58,#9c7344);box-shadow:inset 0 2px 0 rgba(255,255,255,.28),inset 0 -8px 16px rgba(60,32,8,.4)}
+.slab{width:100%;height:auto;display:block;overflow:visible}
+.slab .knife{animation:skKnife .75s .15s cubic-bezier(.2,.9,.3,1.15) both}
+.slab .crumb{animation:skCrumb .9s ease-out both}
+@keyframes skKnife{from{transform:translateY(-34px);opacity:0}to{transform:none;opacity:1}}
+@keyframes skCrumb{from{transform:translateY(-12px);opacity:0}to{transform:none;opacity:.95}}
+@media (prefers-reduced-motion:reduce){.slab .knife,.slab .crumb{animation:none}}
+.stkscale{display:flex;justify-content:space-between;margin:8px 8px 0;font-size:12px;color:#CDB99C;font-weight:600}
+.stkbox .stkchips{margin-top:12px;justify-content:center;flex-wrap:nowrap;gap:5px}.stkbox .stkchips .chip{padding:9px 9px;font-size:13.5px;white-space:nowrap}.stkbox .stkchips .chip{background:rgba(255,255,255,.09);color:#EBDCC3}.stkbox .stkchips .chip.on{background:#EBD5A8;color:#3a2a14}
+.stkchips .chip i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+.stkgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px 10px}.stkgrid b{display:block;font-size:22px}.stkgrid span{color:var(--muted);font-size:13px;font-weight:600}
+.stkbtns{display:grid;gap:10px;margin-top:12px}
 /* modo tabaco / mixto */
 .mxrow{display:flex;gap:3px;justify-content:center;margin-top:5px}
 .mxj,.mxp{font-style:normal;font-weight:800;font-size:12px;min-width:19px;height:19px;border-radius:99px;display:inline-grid;place-items:center;padding:0 5px;color:#fff;line-height:1}
@@ -82,8 +99,8 @@ html[data-pal="mixto"][data-theme="dark"]{--bg:#16190C;--card:#222713;--g1:#BBB0
 html[data-mode="tabaco"] .money .owe{display:none}
 html[data-mode="tabaco"] .toast{background:#4A2C16}html[data-mode="mixto"] .toast{background:#3E3E12}
 html[data-pal="tabaco"] nav.tabs{background:#4A2C16}
-html[data-pal="tabaco"] nav.tabs button button{color:#EBD5BB}
-html[data-pal="tabaco"] nav.tabs button.on button.on{background:var(--leaf);color:#3F2411}
+html[data-pal="tabaco"] nav.tabs button{color:#EBD5BB}
+html[data-pal="tabaco"] nav.tabs button.on{background:var(--leaf);color:#3F2411}
 html[data-pal="mixto"] nav.tabs{background:#3E3E12}html[data-pal="mixto"] nav.tabs button{color:#E5E0B4}html[data-pal="mixto"] nav.tabs button.on{background:var(--leaf);color:#3A3A0E}
 html[data-pal="purple"]{--bg:#F0E9F7;--g1:#6B3FA0;--g2:#3F2166;--leaf:#A678D8;--mint:#E0D2F0;--mint2:#D2BFE8;--muted:#7A6492;--text:#3F2166;--hero:linear-gradient(180deg,#fff,#F7F1FC)}
 html[data-pal="purple"][data-theme="dark"]{--bg:#17101F;--card:#231833;--g1:#A678D8;--g2:#1E1030;--mint:#33244A;--mint2:#2A1D3D;--paper:#1C1329;--muted:#B7A3CF;--text:#EBDDFA;--hero:linear-gradient(180deg,#2C1F40,#21162F)}
@@ -257,7 +274,7 @@ img.joint{pointer-events:none;-webkit-user-drag:none}
 
 /* tabs */
 nav.tabs{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));display:flex;gap:4px;background:#1B4D1E;padding:6px;border-radius:99px;box-shadow:0 8px 24px rgba(27,77,30,.25);z-index:5;width:max-content;max-width:calc(100% - 20px)}
-nav.tabs button{white-space:nowrap;padding:9px 8px;border-radius:99px;color:#CFE8BF;font-size:13px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:56px}
+nav.tabs button{white-space:nowrap;padding:9px 6px;border-radius:99px;color:#CFE8BF;font-size:12.5px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:52px}
 nav.tabs button.on{background:var(--leaf);color:#1B4D1E}
 nav.tabs svg{width:22px;height:22px}
 
@@ -553,6 +570,7 @@ nav.tabs svg{width:22px;height:22px}
 
   <main id="tab-stats" class="hidden"><div id="statsBox"></div></main>
 
+  <main id="tab-stock" class="hidden"></main>
   <main id="tab-shop" class="hidden"></main>
 
   <main id="tab-dealers" class="hidden">
@@ -565,6 +583,7 @@ nav.tabs svg{width:22px;height:22px}
   <button class="on" data-tab="tracker"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="5"/><path d="M8 3v4M16 3v4M3 10h18"/></svg><span data-w="tTracker">Tracker</span></button>
   <button data-tab="buys"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M15 8.5a4 4 0 1 0 0 7M7 11h6M7 13.5h6"/></svg><span data-w="tBuys">Pillado</span></button>
   <button data-tab="stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 20V11M12 20V5M19 20v-7"/></svg><span>Stats</span></button>
+  <button data-tab="stock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="10" rx="3"/><path d="M15 4v16"/></svg><span>Stock</span></button>
   <button data-tab="dealers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/></svg><span data-w="tDealers">Dealers</span></button>
   <button data-tab="shop" id="shopTabBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l-1.2 11a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8z"/><path d="M9 8V7a3 3 0 0 1 6 0v1"/></svg><span>CBD shop</span></button>
 </nav>
