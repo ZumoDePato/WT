@@ -83,7 +83,7 @@ function sanitize(d){
     discreet: !!s.discreet, themeChosen: !!s.themeChosen,
     theme: !s.themeChosen ? 'light' : ['auto','light','dark'].includes(s.theme) ? s.theme : 'light',
     gPerJoint: clamp(num(s.gPerJoint)||ds.gPerJoint,0.05,5), stockFrom: DAY_RE.test(s.stockFrom) ? s.stockFrom : '',
-    mode: ['weed','tabaco','mixto'].includes(s.mode) ? s.mode : '', slab: ['hash','dry','choco','polen'].includes(s.slab) ? s.slab : '', stockCut: s.stockCut && typeof s.stockCut === 'object' ? { g: clamp(num(s.stockCut.g),0,100000), j: clamp(Math.round(num(s.stockCut.j)),0,1e6) } : null, cw, coins: Object.keys(cw).length ? clamp(cwBal,0,99999) : clamp(Math.round(num(s.coins)),0,99999), owned: Array.isArray(s.owned) ? [...new Set(s.owned.map(x => String(x)).filter(x => /^[a-z]{2,12}$/.test(x)))].slice(0,40) : [],
+    mode: ['weed','tabaco','mixto'].includes(s.mode) ? s.mode : '', slab: ['hash','dry','choco','polen','maria'].includes(s.slab) ? s.slab : '', stockCut: s.stockCut && typeof s.stockCut === 'object' ? { g: clamp(num(s.stockCut.g),0,100000), j: clamp(Math.round(num(s.stockCut.j)),0,1e6) } : null, cw, coins: Object.keys(cw).length ? clamp(cwBal,0,99999) : clamp(Math.round(num(s.coins)),0,99999), owned: Array.isArray(s.owned) ? [...new Set(s.owned.map(x => String(x)).filter(x => /^[a-z]{2,12}$/.test(x)))].slice(0,40) : [],
     pal: /^[a-z]{2,12}$/.test(s.pal) ? s.pal : 'mint', fx: /^[a-z]{2,12}$/.test(s.fx) ? s.fx : 'ceniza', plants: s.plants !== false, ash: s.ash !== false,
     bonusDay: DAY_RE.test(s.bonusDay) ? s.bonusDay : '',
     reduce: { on: !!(s.reduce && s.reduce.on), from: clamp(Math.round(num(s.reduce?.from))||3,1,50),

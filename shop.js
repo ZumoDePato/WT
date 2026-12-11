@@ -405,6 +405,7 @@ const SLABS = {
   hash:  { n:'Hachís',    c1:'#7a5530', c2:'#35251a', edge:'#1d140b', gr:'#120c06', sh:'#ffe9bf', shape:'round', r:11, nf:.55 },
   dry:   { n:'Dry',       c1:'#cbb868', c2:'#8f8140', edge:'#695d2a', gr:'#4f4520', sh:'#fff8cf', shape:'lump',  r:0,  nf:1.1 },
   choco: { n:'Chocolate', c1:'#85512f', c2:'#4b2a17', edge:'#2e1a0e', gr:'#25140a', sh:'#ffd9b8', shape:'round', r:6,  nf:.22 },
+  maria: { n:'Marihuana', c1:'#86b84c', c2:'#2d5a20', edge:'#173512', gr:'#0e2409', sh:'#e6ffc4', shape:'lump', r:0, nf:.75, no:.5, pist:1 },
   polen: { n:'Polen',     c1:'#dcba5e', c2:'#a98a38', edge:'#7c6527', gr:'#5f4c1d', sh:'#fff6c4', shape:'round', r:17, nf:1.7, no:.28 }
 };
 function slabKind(){
@@ -446,6 +447,7 @@ function slabSvg(kd, frac, unitFrac, still){
     <linearGradient id="${id('s')}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${m.sh}" stop-opacity=".5"/><stop offset=".4" stop-color="${m.sh}" stop-opacity="0"/></linearGradient>
     <filter id="${id('nd')}" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="${m.nf}" numOctaves="2" seed="5"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1.6 -.62"/></filter>
     <filter id="${id('nl')}" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="${m.nf * 1.3}" numOctaves="2" seed="9"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 .95  0 0 0 0 .8  0 0 0 1.5 -.68"/></filter>
+    ${m.pist ? `<filter id="${id('np')}" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="1.4 .9" numOctaves="1" seed="21"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 .52  0 0 0 0 .08  0 0 0 2.4 -1.3"/></filter>` : ''}
     <clipPath id="${id('b')}"><path d="${body}"/></clipPath>
     <clipPath id="${id('r')}">${remClip}</clipPath>
     ${cut ? `<clipPath id="${id('x')}">${ghClip}</clipPath>` : ''}
@@ -455,7 +457,7 @@ function slabSvg(kd, frac, unitFrac, still){
   ${gone ? '' : `<g clip-path="url(#${id('r')})">
     <path d="${body}" transform="translate(0 8)" fill="${m.edge}"/>
     <path d="${body}" fill="url(#${id('g')})"/>
-    <g clip-path="url(#${id('b')})"><rect x="${X1-6}" y="${Y1-6}" width="${W+12}" height="${Y2-Y1+12}" filter="url(#${id('nd')})" opacity="${m.no || .55}"/><rect x="${X1-6}" y="${Y1-6}" width="${W+12}" height="${Y2-Y1+12}" filter="url(#${id('nl')})" opacity=".5"/><rect x="${X1-6}" y="${Y1-6}" width="${W+12}" height="${Y2-Y1+12}" fill="url(#${id('s')})"/></g>
+    <g clip-path="url(#${id('b')})"><rect x="${X1-6}" y="${Y1-6}" width="${W+12}" height="${Y2-Y1+12}" filter="url(#${id('nd')})" opacity="${m.no || .55}"/><rect x="${X1-6}" y="${Y1-6}" width="${W+12}" height="${Y2-Y1+12}" filter="url(#${id('nl')})" opacity=".5"/>${m.pist ? `<rect x="${X1-6}" y="${Y1-6}" width="${W+12}" height="${Y2-Y1+12}" filter="url(#${id('np')})" opacity=".85"/>` : ''}<rect x="${X1-6}" y="${Y1-6}" width="${W+12}" height="${Y2-Y1+12}" fill="url(#${id('s')})"/></g>
     <path d="${body}" fill="none" stroke="${m.sh}" stroke-opacity=".28" stroke-width="1.2"/>
   </g>`}
   ${grooves}${crumbs}${knife}
