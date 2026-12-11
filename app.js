@@ -45,7 +45,7 @@ const rand = n => crypto.getRandomValues(new Uint8Array(n));
 function defSettings(){
   return { dayCap:3, weekCap:12, dayCapP:10, weekCapP:60, moneyCap:60, useNick:true, hideMoney:false, discreet:false, theme:'light', themeChosen:false,
            gPerJoint:0.33, stockFrom:'', reduce:{on:false, from:3, target:1, start:''},
-           mode:'', slab:'', coins:0, cw:{}, owned:[], pal:'mint', fx:'ceniza', plants:true, ash:true, bonusDay:'' };
+           mode:'', slab:'', stockCut:null, coins:0, cw:{}, owned:[], pal:'mint', fx:'ceniza', plants:true, ash:true, bonusDay:'' };
 }
 function def(){ return { v:2, counts:{}, countsU:{}, pitis:{}, log:[], buys:[], dealers:[], del:{}, settings:defSettings(), settingsU:0, updatedAt:0 }; }
 
@@ -83,7 +83,7 @@ function sanitize(d){
     discreet: !!s.discreet, themeChosen: !!s.themeChosen,
     theme: !s.themeChosen ? 'light' : ['auto','light','dark'].includes(s.theme) ? s.theme : 'light',
     gPerJoint: clamp(num(s.gPerJoint)||ds.gPerJoint,0.05,5), stockFrom: DAY_RE.test(s.stockFrom) ? s.stockFrom : '',
-    mode: ['weed','tabaco','mixto'].includes(s.mode) ? s.mode : '', slab: ['hash','dry','choco','polen'].includes(s.slab) ? s.slab : '', cw, coins: Object.keys(cw).length ? clamp(cwBal,0,99999) : clamp(Math.round(num(s.coins)),0,99999), owned: Array.isArray(s.owned) ? [...new Set(s.owned.map(x => String(x)).filter(x => /^[a-z]{2,12}$/.test(x)))].slice(0,40) : [],
+    mode: ['weed','tabaco','mixto'].includes(s.mode) ? s.mode : '', slab: ['hash','dry','choco','polen'].includes(s.slab) ? s.slab : '', stockCut: s.stockCut && typeof s.stockCut === 'object' ? { g: clamp(num(s.stockCut.g),0,100000), j: clamp(Math.round(num(s.stockCut.j)),0,1e6) } : null, cw, coins: Object.keys(cw).length ? clamp(cwBal,0,99999) : clamp(Math.round(num(s.coins)),0,99999), owned: Array.isArray(s.owned) ? [...new Set(s.owned.map(x => String(x)).filter(x => /^[a-z]{2,12}$/.test(x)))].slice(0,40) : [],
     pal: /^[a-z]{2,12}$/.test(s.pal) ? s.pal : 'mint', fx: /^[a-z]{2,12}$/.test(s.fx) ? s.fx : 'ceniza', plants: s.plants !== false, ash: s.ash !== false,
     bonusDay: DAY_RE.test(s.bonusDay) ? s.bonusDay : '',
     reduce: { on: !!(s.reduce && s.reduce.on), from: clamp(Math.round(num(s.reduce?.from))||3,1,50),
@@ -492,8 +492,8 @@ function stockInfo(){
   const gIn = S.buys.filter(b => b.grams && kindOf(b) !== 'piti' && (!sf || b.date >= sf)).reduce((a, b) => a + b.grams, 0);
   let jOut = 0; for(const k of Object.keys(S.counts)) if(!sf || k >= sf) jOut += cntJ(k);
   let d14 = 0; for(let i = 0; i < 14; i++) d14 += cntJ(key(addDays(t, -i)));
-  const used = jOut * gp, left = gIn - used, perDay = d14 / 14, leftJ = Math.max(0, Math.floor(left / gp));
-  return { gIn, jOut, used, left, perDay, leftJ, gp, daysLeft: perDay > 0 ? Math.floor(leftJ / perDay) : null };
+  const sc = s.stockCut, used = sc ? sc.g + Math.max(0, jOut - sc.j) * gp : jOut * gp, left = gIn - used, perDay = d14 / 14, leftJ = Math.max(0, Math.floor(left / gp));
+  return { manual: !!sc, gIn, jOut, used, left, perDay, leftJ, gp, daysLeft: perDay > 0 ? Math.floor(leftJ / perDay) : null };
 }
 function renderStats(){
   const t = today(), ws = monday(t), dow = (t.getDay()+6)%7 + 1;
@@ -563,7 +563,7 @@ function renderStats(){
     <section class="card"><h2>Gasto por mes</h2><div class="chart">${mchart}</div></section>`;
   const gs = $('goStock'); if(gs) gs.onclick = () => switchTab('stock');
   const sr = $('stockReset');
-  if(sr) sr.onclick = async () => { if(await ask('¿Empezar a contar el stock desde hoy?', 'Lo que pilles a partir de ahora será tu stock.', 'Empezar')){ S.settings.stockFrom = todayKey(); touchSettings(); renderStats(); } };
+  if(sr) sr.onclick = async () => { if(await ask('¿Empezar a contar el stock desde hoy?', 'Lo que pilles a partir de ahora será tu stock.', 'Empezar')){ S.settings.stockFrom = todayKey(); S.settings.stockCut = null; touchSettings(); renderStats(); } };
 }
 
 /* ---------- AJUSTES ---------- */

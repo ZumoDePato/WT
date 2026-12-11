@@ -424,7 +424,7 @@ function slabPath(kd, x1, x2, y1, y2){
   for(let i = 0; i < n; i++){ const q = mid(P[i], P[(i + 1) % n]); d += `Q${P[i].join(',')} ${q.join(',')}`; }
   return d + 'Z';
 }
-function slabSvg(kd, frac, unitFrac){
+function slabSvg(kd, frac, unitFrac, still){
   const m = SLABS[kd], X1 = 20, X2 = 320, Y1 = 48, Y2 = 146, W = X2 - X1, x0 = X1 + W * Math.min(1, Math.max(0, frac));
   const body = slabPath(kd, X1, X2, Y1, Y2), cut = frac > 0.0005, gone = frac >= 0.999;
   const jag = []; for(let j = 0; j <= 10; j++) jag.push([x0 + (j % 2 ? 2.6 : -2.6) * (j % 3 === 0 ? 1.4 : 1), 30 + j * 13]);
@@ -437,8 +437,8 @@ function slabSvg(kd, frac, unitFrac){
                : `<line x1="${x.toFixed(1)}" y1="${Y1}" x2="${x.toFixed(1)}" y2="${Y2 + 6}" stroke="${m.sh}" stroke-opacity=".45" stroke-width="1.4" stroke-dasharray="4 4"/>`;
   }
   let sd = 11; const rnd = () => (sd = sd * 16807 % 2147483647) / 2147483647;
-  let crumbs = ''; if(cut && !gone) for(let i = 0; i < 9; i++) crumbs += `<circle class="crumb" style="animation-delay:${(i * .09 + .5).toFixed(2)}s" cx="${(x0 + rnd() * 18 - 4).toFixed(1)}" cy="${(Y2 + 10 + rnd() * 10).toFixed(1)}" r="${(1 + rnd() * 1.8).toFixed(1)}" fill="${m.c1}"/>`;
-  const knife = cut && !gone ? `<g class="knife" style="transform-origin:${x0}px 52px"><polygon points="${x0-5},22 ${x0+4},22 ${x0+4},52 ${x0-1},60 ${x0-5},52" fill="#dfe3e6" stroke="#8b9399" stroke-width="1.2"/><rect x="${x0-6}" y="2" width="12" height="22" rx="4" fill="#3b2a1d" stroke="#1d140b" stroke-width="1.2"/><circle cx="${x0}" cy="8" r="1.6" fill="#c9a15b"/><circle cx="${x0}" cy="18" r="1.6" fill="#c9a15b"/></g>` : '';
+  let crumbs = ''; if(cut && !gone && !still) for(let i = 0; i < 9; i++) crumbs += `<circle class="crumb" style="animation-delay:${(i * .09 + .5).toFixed(2)}s" cx="${(x0 + rnd() * 18 - 4).toFixed(1)}" cy="${(Y2 + 10 + rnd() * 10).toFixed(1)}" r="${(1 + rnd() * 1.8).toFixed(1)}" fill="${m.c1}"/>`;
+  const knife = cut && !gone ? `<g class="${still ? '' : 'knife'}" style="transform-origin:${x0}px 52px"><polygon points="${x0-5},22 ${x0+4},22 ${x0+4},52 ${x0-1},60 ${x0-5},52" fill="#dfe3e6" stroke="#8b9399" stroke-width="1.2"/><rect x="${x0-6}" y="2" width="12" height="22" rx="4" fill="#3b2a1d" stroke="#1d140b" stroke-width="1.2"/><circle cx="${x0}" cy="8" r="1.6" fill="#c9a15b"/><circle cx="${x0}" cy="18" r="1.6" fill="#c9a15b"/></g>` : '';
   const id = k => 'sk' + k;
   return `<svg class="slab" viewBox="0 0 340 186" role="img" aria-label="Plaquita de ${m.n}">
   <defs>
@@ -469,21 +469,41 @@ function renderStock(){
   const over = gIn > 0 && I.left < 0;
   el.innerHTML = `
   <section class="stkbox">
-    <div class="stkhead"><div><span class="stkbig">${gIn ? nu(Math.max(0, I.left)) + ' g' : '— g'}</span><small>${gIn ? (over ? 'te has quedado sin plaquita' : '≈ ' + I.leftJ + ' ' + plJ(I.leftJ) + ' por fumar') : 'sin plaquita todavía'}</small></div>
-      ${gIn ? `<div class="stkpct ${pct <= 15 ? 'low' : ''}">${pct}%</div>` : ''}</div>
-    <div class="board">${slabSvg(kd, frac, gIn ? u / gIn : .1)}</div>
+    <div class="stkhead"><div><span class="stkbig" id="stkBig">${gIn ? nu(Math.max(0, I.left)) + ' g' : '— g'}</span><small id="stkSub">${gIn ? (over ? 'te has quedado sin plaquita' : '≈ ' + I.leftJ + ' ' + plJ(I.leftJ) + ' por fumar') : 'sin plaquita todavía'}</small></div>
+      ${gIn ? `<div class="stkpct ${pct <= 15 ? 'low' : ''}" id="stkPct">${pct}%</div>` : ''}</div>
+    <div class="board ${gIn ? 'drag' : ''}" id="board">${slabSvg(kd, frac, gIn ? u / gIn : .1)}</div>
+    ${gIn ? '<div class="stkhint">Desliza el dedo por la plaquita para cortar lo que llevas fumado</div>' : ''}
     <div class="stkscale"><span>0 g</span><span>${gIn ? 'cada raya = ' + nu(u) + ' g' : ''}</span><span>${gIn ? nu(gIn) + ' g' : ''}</span></div>
     <div class="chips stkchips" id="slabKind">${Object.entries(SLABS).map(([k, v]) => `<button type="button" class="chip ${k === kd ? 'on' : ''}" data-sk="${k}"><i style="background:${v.c1}"></i>${v.n}</button>`).join('')}</div>
   </section>
   ${gIn ? `<section class="card"><div class="stkgrid">
-      <div><b>${nu(I.used)} g</b><span>fumado (${I.jOut} ${plJ(I.jOut)})</span></div>
+      <div><b>${nu(I.used)} g</b><span>fumado${I.manual ? ' (cortado a mano)' : ' (' + I.jOut + ' ' + plJ(I.jOut) + ')'}</span></div>
       <div><b>${nu(gIn)} g</b><span>plaquita total</span></div>
       <div><b>${I.daysLeft === null ? '—' : I.daysLeft + (I.daysLeft === 1 ? ' día' : ' días')}</b><span>te dura aprox.</span></div>
       <div><b>${nu(I.gp)} g</b><span>por ${W().jn} (en Ajustes)</span></div></div></section>`
   : `<section class="card"><p class="muted" style="margin:0">Apunta los gramos cuando pilles y aquí verás tu ${M.n.toLowerCase()} irse a cachitos.</p></section>`}
-  <div class="stkbtns"><button class="wbtn" id="stkBuy">+ Apuntar compra</button><button class="wbtn no-b" id="stkReset">Empezar plaquita nueva desde hoy</button></div>`;
+  <div class="stkbtns"><button class="wbtn" id="stkBuy">+ Apuntar compra</button>${I.manual ? '<button class="wbtn" id="stkAuto">Calcular solo con mis porros</button>' : ''}<button class="wbtn no-b" id="stkReset">Empezar plaquita nueva desde hoy</button></div>`;
   $('slabKind').onclick = e => { const c = e.target.closest('[data-sk]'); if(!c) return; S.settings.slab = c.dataset.sk; touchSettings(); renderStock(); };
   $('stkBuy').onclick = () => buyForm();
-  $('stkReset').onclick = async () => { if(await ask('¿Empezar plaquita nueva?', 'Contaremos solo lo que pilles y fumes a partir de hoy.', 'Empezar')){ S.settings.stockFrom = todayKey(); touchSettings(); renderStock(); } };
+  const au = $('stkAuto'); if(au) au.onclick = () => { S.settings.stockCut = null; touchSettings(); renderStock(); };
+  if(gIn > 0){
+    const board = $('board'); let drag = false, last = -1;
+    board.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+    const paint = g => {
+      const fr = g / gIn, left = gIn - g, lj = Math.max(0, Math.floor(left / I.gp)), pc = Math.max(0, Math.round((1 - fr) * 100));
+      board.innerHTML = slabSvg(kd, fr, u / gIn, true);
+      $('stkBig').textContent = nu(Math.max(0, left)) + ' g'; $('stkSub').textContent = left <= 0 ? 'te has quedado sin plaquita' : '≈ ' + lj + ' ' + plJ(lj) + ' por fumar';
+      const pe = $('stkPct'); pe.textContent = pc + '%'; pe.classList.toggle('low', pc <= 15);
+    };
+    const at = e => { const r = board.querySelector('svg').getBoundingClientRect(); const fr = Math.min(1, Math.max(0, ((e.clientX - r.left) / r.width * 340 - 20) / 300)); return Math.min(gIn, Math.round(fr * gIn / .05) * .05); };
+    const move = (e, fin) => {
+      const g = at(e); if(g !== last){ last = g; S.settings.stockCut = { g: Math.round(g * 100) / 100, j: I.jOut }; paint(g); if(navigator.vibrate && !fin) navigator.vibrate(3); }
+      if(fin){ touchSettings(); renderStock(); }
+    };
+    board.onpointerdown = e => { drag = true; last = -1; try{ board.setPointerCapture(e.pointerId); }catch(_){} move(e); e.preventDefault(); };
+    board.onpointermove = e => { if(drag){ move(e); e.preventDefault(); } };
+    board.onpointerup = board.onpointercancel = e => { if(!drag) return; drag = false; move(e, true); };
+  }
+  $('stkReset').onclick = async () => { if(await ask('¿Empezar plaquita nueva?', 'Contaremos solo lo que pilles y fumes a partir de hoy.', 'Empezar')){ S.settings.stockFrom = todayKey(); S.settings.stockCut = null; touchSettings(); renderStock(); } };
 }
 window.renderStock = renderStock;
