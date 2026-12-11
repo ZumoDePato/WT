@@ -405,7 +405,7 @@ const SLABS = {
   hash:  { n:'Hachís',    c1:'#7a5530', c2:'#35251a', edge:'#1d140b', gr:'#120c06', sh:'#ffe9bf', shape:'round', r:11, nf:.55 },
   dry:   { n:'Dry',       c1:'#cbb868', c2:'#8f8140', edge:'#695d2a', gr:'#4f4520', sh:'#fff8cf', shape:'lump',  r:0,  nf:1.1 },
   choco: { n:'Chocolate', c1:'#85512f', c2:'#4b2a17', edge:'#2e1a0e', gr:'#25140a', sh:'#ffd9b8', shape:'round', r:6,  nf:.22 },
-  maria: { n:'Marihuana', c1:'#86b84c', c2:'#2d5a20', edge:'#173512', gr:'#0e2409', sh:'#e6ffc4', shape:'lump', r:0, nf:.75, no:.5, pist:1 },
+  maria: { n:'Marihuana', c1:'#86b84c', c2:'#2d5a20', edge:'#173512', gr:'#0e2409', sh:'#e6ffc4', shape:'lump', r:0, nf:.75, no:.5, pist:1, img:'img/bud.webp', msk:'img/bud-a.png', ar:.3124 },
   polen: { n:'Polen',     c1:'#dcba5e', c2:'#a98a38', edge:'#7c6527', gr:'#5f4c1d', sh:'#fff6c4', shape:'round', r:17, nf:1.7, no:.28 }
 };
 function slabKind(){
@@ -425,7 +425,30 @@ function slabPath(kd, x1, x2, y1, y2){
   for(let i = 0; i < n; i++){ const q = mid(P[i], P[(i + 1) % n]); d += `Q${P[i].join(',')} ${q.join(',')}`; }
   return d + 'Z';
 }
+function budSvg(m, frac, unitFrac, still){
+  const X1 = 20, W = 300, h = W * m.ar, y = 97 - h / 2, x0 = X1 + W * Math.min(1, Math.max(0, frac)), cut = frac > .0005, gone = frac >= .999;
+  let sd = 11; const rnd = () => (sd = sd * 16807 % 2147483647) / 2147483647;
+  let ticks = ''; const gp = unitFrac * W;
+  for(let x = X1 + gp; x < X1 + W - 1; x += gp){ const on = x > x0 + 1; ticks += `<line x1="${x.toFixed(1)}" y1="${(y + h + 5).toFixed(1)}" x2="${x.toFixed(1)}" y2="${(y + h + 13).toFixed(1)}" stroke="#fff2cf" stroke-opacity="${on ? .8 : .3}" stroke-width="${on ? 2 : 1.4}"/>`; }
+  let crumbs = ''; if(cut && !gone && !still) for(let i = 0; i < 9; i++) crumbs += `<circle class="crumb" style="animation-delay:${(i * .09 + .5).toFixed(2)}s" cx="${(x0 + rnd() * 20 - 4).toFixed(1)}" cy="${(y + h + 16 + rnd() * 10).toFixed(1)}" r="${(1 + rnd() * 1.8).toFixed(1)}" fill="#7cae48"/>`;
+  const knife = cut && !gone ? `<g class="${still ? '' : 'knife'}" style="transform-origin:${x0}px 52px"><polygon points="${x0-5},22 ${x0+4},22 ${x0+4},52 ${x0-1},60 ${x0-5},52" fill="#dfe3e6" stroke="#8b9399" stroke-width="1.2"/><rect x="${x0-6}" y="2" width="12" height="22" rx="4" fill="#3b2a1d" stroke="#1d140b" stroke-width="1.2"/><circle cx="${x0}" cy="8" r="1.6" fill="#c9a15b"/><circle cx="${x0}" cy="18" r="1.6" fill="#c9a15b"/></g>` : '';
+  const im = (op, extra) => `<image href="${m.img}" x="${X1}" y="${y.toFixed(1)}" width="${W}" height="${h.toFixed(1)}" preserveAspectRatio="none" ${op ? 'opacity="' + op + '"' : ''} ${extra || ''}/>`;
+  return `<svg class="slab" viewBox="0 0 340 186" role="img" aria-label="Cogollo de marihuana">
+  <defs>
+    <filter id="skGh"><feColorMatrix type="saturate" values="0"/></filter>
+    <linearGradient id="skCf" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e7f2a8" stop-opacity=".95"/><stop offset=".12" stop-color="#5d7a22" stop-opacity=".9"/><stop offset="1" stop-color="#1c2a0b" stop-opacity="0"/></linearGradient>
+    <mask id="skMk" maskUnits="userSpaceOnUse" x="${X1}" y="${y.toFixed(1)}" width="${W}" height="${h.toFixed(1)}"><image href="${m.msk}" x="${X1}" y="${y.toFixed(1)}" width="${W}" height="${h.toFixed(1)}" preserveAspectRatio="none"/></mask>
+    <clipPath id="skCr"><rect x="${x0.toFixed(1)}" y="0" width="${(345 - x0).toFixed(1)}" height="186"/></clipPath>
+    <clipPath id="skCg"><rect x="0" y="0" width="${x0.toFixed(1)}" height="186"/></clipPath>
+  </defs>
+  <ellipse cx="170" cy="${(y + h + 16).toFixed(1)}" rx="150" ry="8" fill="#000" opacity=".28"/>
+  ${cut ? `<g clip-path="url(#skCg)" filter="url(#skGh)">${im(.2)}</g>` : ''}
+  ${gone ? '' : `<g clip-path="url(#skCr)">${im()}${cut ? `<g mask="url(#skMk)"><rect x="${x0.toFixed(1)}" y="${(y - 4).toFixed(1)}" width="14" height="${(h + 8).toFixed(1)}" fill="url(#skCf)"/></g>` : ''}</g>`}
+  ${ticks}${crumbs}${knife}
+</svg>`;
+}
 function slabSvg(kd, frac, unitFrac, still){
+  if(SLABS[kd].img) return budSvg(SLABS[kd], frac, unitFrac, still);
   const m = SLABS[kd], X1 = 20, X2 = 320, Y1 = 48, Y2 = 146, W = X2 - X1, x0 = X1 + W * Math.min(1, Math.max(0, frac));
   const body = slabPath(kd, X1, X2, Y1, Y2), cut = frac > 0.0005, gone = frac >= 0.999;
   const jag = []; for(let j = 0; j <= 10; j++) jag.push([x0 + (j % 2 ? 2.6 : -2.6) * (j % 3 === 0 ? 1.4 : 1), 30 + j * 13]);
