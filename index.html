@@ -453,6 +453,41 @@ nav.tabs svg{width:22px;height:22px}
 @keyframes rev{from{transform:rotateY(100deg) scale(.5);opacity:0}}
 .revc{perspective:700px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ---- pulido: graficas, movimiento ---- */
+html{-webkit-tap-highlight-color:transparent;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+body{overscroll-behavior-y:contain}
+button{transition:transform .18s cubic-bezier(.3,1.5,.5,1),box-shadow .12s,background-color .2s,opacity .2s;touch-action:manipulation}
+button:not(.round):not(.add):not(.pad button):active{transform:scale(.96)}
+.card{transition:transform .25s cubic-bezier(.2,.8,.3,1),box-shadow .25s}
+.card.hero{background:linear-gradient(135deg,var(--g1),var(--g2));color:#fff;box-shadow:0 5px 0 var(--g2);position:relative;overflow:hidden}
+.card.hero::after{content:"";position:absolute;right:-40px;top:-40px;width:140px;height:140px;border-radius:50%;background:rgba(255,255,255,.12)}
+.headline{margin:0 0 14px;font-size:20px;font-weight:600;line-height:1.25;position:relative;z-index:1}
+.wprog{height:12px;border-radius:99px;background:rgba(255,255,255,.28);overflow:hidden;position:relative;z-index:1}
+.wprog i{display:block;height:100%;border-radius:99px;background:#fff;transform-origin:left;animation:wgrow .9s cubic-bezier(.2,.8,.3,1) both}
+.wprog i.over{background:repeating-linear-gradient(135deg,#FFD0C7 0 5px,#fff 5px 9px)}
+.wlab{display:flex;justify-content:space-between;margin-top:8px;font-size:13px;font-weight:600;opacity:.92;position:relative;z-index:1}
+@keyframes wgrow{from{transform:scaleX(0)}}
+.gchart{position:relative}
+.chart.xs{height:110px;gap:4px}
+.chart.xs .c em{font-size:10.5px}.chart.xs .c span{font-size:10.5px}
+.chart .c{cursor:pointer;position:relative;z-index:1}
+.chart .c i{flex:none;transform-origin:bottom;animation:bgrow .7s cubic-bezier(.2,.9,.3,1.15) backwards;transition:filter .2s,transform .2s}
+.chart .c:nth-child(2) i{animation-delay:.04s}.chart .c:nth-child(3) i{animation-delay:.08s}.chart .c:nth-child(4) i{animation-delay:.12s}.chart .c:nth-child(5) i{animation-delay:.16s}.chart .c:nth-child(6) i{animation-delay:.2s}.chart .c:nth-child(7) i{animation-delay:.24s}.chart .c:nth-child(8) i{animation-delay:.28s}.chart .c:nth-child(n+9) i{animation-delay:.32s}
+.chart .c:active i{filter:brightness(1.12);transform:scaleX(.94)}
+.chart .c em{animation:efade .5s .5s backwards}
+@keyframes bgrow{from{transform:scaleY(0)}}
+@keyframes efade{from{opacity:0}}
+.chart{--b:40px}.chart.xs{--b:35px}
+.capline{position:absolute;left:0;right:0;bottom:calc(17px + var(--f,0) * (100% - var(--b)));border-top:2px dashed var(--over);opacity:.55;pointer-events:none;z-index:0;text-decoration:none}
+.capline b{position:absolute;left:0;top:-14px;font-size:10px;font-weight:700;color:var(--over);text-transform:uppercase;letter-spacing:.04em}
+.hours i{transform-origin:bottom;animation:bgrow .6s cubic-bezier(.2,.9,.3,1.1) backwards}
+.hours i.top{background:var(--g1)}
+.ctip{position:absolute;z-index:40;background:#1B4D1E;color:#fff;padding:7px 12px;border-radius:99px;font-size:13px;font-weight:600;pointer-events:none;white-space:nowrap;animation:tipin .22s cubic-bezier(.3,1.5,.5,1) both;transition:opacity .25s}
+.ctip.out{opacity:0}
+@keyframes tipin{from{opacity:0;transform:translateY(6px) scale(.85)}}
+.kv b{font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){.chart .c i,.hours i,.wprog i{animation:none!important}}
 </style>
 </head>
 <body>

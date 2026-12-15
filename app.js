@@ -495,6 +495,18 @@ function stockInfo(){
   const sc = s.stockCut, used = sc ? sc.g + Math.max(0, jOut - sc.j) * gp : jOut * gp, left = gIn - used, perDay = d14 / 14, leftJ = Math.max(0, Math.floor(left / gp));
   return { manual: !!sc, gIn, jOut, used, left, perDay, leftJ, gp, daysLeft: perDay > 0 ? Math.floor(leftJ / perDay) : null };
 }
+function bindChartTips(){
+  const box = $('statsBox'); if(!box) return;
+  box.querySelectorAll('[data-tip]').forEach(el => el.addEventListener('click', () => {
+    const old = box.querySelector('.ctip'); if(old) old.remove();
+    const r = el.getBoundingClientRect(), b = box.getBoundingClientRect();
+    const tip = document.createElement('div'); tip.className = 'ctip'; tip.textContent = el.dataset.tip;
+    document.body.appendChild(tip);
+    const w = tip.offsetWidth; tip.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width/2 - w/2)) + 'px'; tip.style.top = (r.top - 40 + scrollY) + 'px';
+    if(navigator.vibrate) navigator.vibrate(4);
+    setTimeout(() => { tip.classList.add('out'); setTimeout(() => tip.remove(), 250); }, 1600);
+  }));
+}
 function renderStats(){
   const t = today(), ws = monday(t), dow = (t.getDay()+6)%7 + 1;
   const thisW = sumRange(ws, dow), lastW = sumRange(addDays(ws,-7), dow), lastFull = sumRange(addDays(ws,-7), 7);
@@ -502,10 +514,35 @@ function renderStats(){
   const d30 = sumRange(addDays(t,-29), 30), d14 = sumRange(addDays(t,-13), 14);
   const st = streaks();
 
+  // frase resumen
+  const wkNow = weekCapFor(key(ws));
+  const headline = (() => {
+    if(!firstDay() || !Object.keys(S.counts).length) return 'Cuando apuntes algunos días, aquí verás cómo vas.';
+    if(delta === null) return thisW ? `Llevas ${thisW} esta semana.` : 'Esta semana vas en blanco. Buen comienzo.';
+    if(delta < -5) return `Vas un ${Math.abs(delta)}% por debajo de la semana pasada. Sigue así.`;
+    if(delta > 5) return `Vas un ${delta}% por encima de la semana pasada.`;
+    return 'Vas igual que la semana pasada.';
+  })();
+  const pct = Math.min(100, Math.round(thisW / Math.max(1, wkNow) * 100));
+
+  // últimos 14 días
+  const days14 = []; for(let i=13;i>=0;i--){ const d = addDays(t,-i), k = key(d); days14.push({d, n: cnt(k), lv: dayLvl(k), now: i===0}); }
+  const max14 = Math.max(1, capFor(todayKey()), ...days14.map(x => x.n));
+  const capPct = v => (v / max14).toFixed(3);
+  const chart14 = days14.map(x => `<div class="c" data-tip="${fmt(x.d,{weekday:'short',day:'numeric',month:'short'})}: ${x.n}"><em>${x.n || ''}</em><i class="${x.lv==='over'?'over':''} ${x.now?'now':''}" style="height:max(3px,calc((100% - var(--b))*${x.n/max14}))"></i><span>${'DLMXJVS'[x.d.getDay()]}</span></div>`).join('');
+
   // 8 semanas
   const weeks = []; for(let i=7;i>=0;i--){ const s = addDays(ws,-7*i), dd = i===0?dow:7; const n = sumRange(s, dd), pj = sumRangeK(s, dd, cntP), cj = weekCapFor(key(s)); weeks.push({s, n, cap: cj, now: i===0, ov: isMix() ? (n - pj > cj || pj > S.settings.weekCapP) : n > cj}); }
   const maxW = Math.max(1, ...weeks.map(w => Math.max(w.n, w.cap)));
-  const chart = weeks.map(w => `<div class="c"><em>${w.n}</em><i class="${w.ov?'over':''} ${w.now?'now':''}" style="height:${Math.max(3,w.n/maxW*100)}%"></i><span>${w.s.getDate()}/${w.s.getMonth()+1}</span></div>`).join('');
+  const chart = weeks.map(w => `<div class="c" data-tip="Semana del ${w.s.getDate()}/${w.s.getMonth()+1}: ${w.n}"><em>${w.n}</em><i class="${w.ov?'over':''} ${w.now?'now':''}" style="height:max(3px,calc((100% - var(--b))*${w.n/maxW}))"></i><span>${w.s.getDate()}/${w.s.getMonth()+1}</span></div>`).join('');
+  const capLineW = (wkNow / maxW).toFixed(3);
+
+  // por día de la semana (últimas 8 semanas)
+  const dowN = new Array(7).fill(0); for(let i=0;i<56;i++){ const d = addDays(t,-i); dowN[(d.getDay()+6)%7] += cnt(key(d)); }
+  const dowAvg = dowN.map(v => v / 8), maxD = Math.max(0.01, ...dowAvg), topD = dowAvg.indexOf(Math.max(...dowAvg));
+  const DN = ['lunes','martes','miércoles','jueves','viernes','sábado','domingo'];
+  const dowChart = dowAvg.map((v,i) => `<div class="c" data-tip="${DN[i]}: ${r1(v)} de media"><em>${v ? r1(v) : ''}</em><i class="${i===topD && v ? 'now' : ''}" style="height:max(3px,calc((100% - var(--b))*${v/maxD}))"></i><span>${'LMXJVSD'[i]}</span></div>`).join('');
+  const hasDow = dowN.some(Boolean);
 
   // horas (últimos 30 días)
   const since = addDays(t,-29).getTime(), hrs = new Array(24).fill(0);
@@ -516,7 +553,8 @@ function renderStats(){
   // gasto por mes (6)
   const months = []; for(let i=5;i>=0;i--){ const d = new Date(t.getFullYear(), t.getMonth()-i, 1); const ym = `${d.getFullYear()}-${pad2(d.getMonth()+1)}`; months.push({d, v: S.buys.filter(b => b.date.startsWith(ym)).reduce((a,b)=>a+b.amount,0)}); }
   const maxM = Math.max(1, S.settings.moneyCap, ...months.map(m => m.v));
-  const mchart = months.map((m,i) => `<div class="c"><em>${S.settings.hideMoney?'':Math.round(m.v)}</em><i class="${m.v>S.settings.moneyCap?'over':''} ${i===5?'now':''}" style="height:${Math.max(3,m.v/maxM*100)}%"></i><span>${fmt(m.d,{month:'short'}).replace('.','')}</span></div>`).join('');
+  const mchart = months.map((m,i) => `<div class="c" ${S.settings.hideMoney?'':`data-tip="${fmt(m.d,{month:'long'})}: ${money(m.v)}"`}><em>${S.settings.hideMoney?'':Math.round(m.v)}</em><i class="${m.v>S.settings.moneyCap?'over':''} ${i===5?'now':''}" style="height:max(3px,calc((100% - var(--b))*${m.v/maxM}))"></i><span>${fmt(m.d,{month:'short'}).replace('.','')}</span></div>`).join('');
+  const capLineM = (S.settings.moneyCap / maxM).toFixed(3);
 
   // stock
   const { gIn, left, leftJ, daysLeft } = stockInfo();
@@ -532,6 +570,11 @@ function renderStats(){
   const bestVal = rows.length ? rows.reduce((a,b) => b.score > a.score ? b : a) : null;
 
   $('statsBox').innerHTML = `
+    <section class="card hero">
+      <p class="headline">${headline}</p>
+      <div class="wprog" title="Tope semanal"><i style="width:${pct}%" class="${thisW > wkNow ? 'over' : ''}"></i></div>
+      <div class="wlab"><span>${thisW} esta semana</span><span>tope ${wkNow}</span></div>
+    </section>
     <section class="card">
       <h2>Resumen</h2>
       <div style="margin-top:8px">
@@ -542,9 +585,13 @@ function renderStats(){
         <div class="kv"><span>Mejor racha</span><b>${st.best} ${st.best===1?'día':'días'}</b></div>
       </div>
     </section>
-    <section class="card"><h2>Últimas 8 semanas</h2><div class="chart">${chart}</div></section>
+    <section class="card"><h2>Últimos 14 días</h2><div class="chart xs gchart" style="--f:${capPct(capFor(todayKey()))}"><u class="capline"><b>tope</b></u>${chart14}</div></section>
+    <section class="card"><h2>Últimas 8 semanas</h2><div class="chart gchart" style="--f:${capLineW}"><u class="capline"><b>tope</b></u>${chart}</div></section>
+    <section class="card"><h2>Qué día fumas más</h2>
+      ${hasDow ? `<div class="muted" style="margin-top:6px">Sobre todo los <b>${DN[topD]}</b> (media de las últimas 8 semanas)</div><div class="chart xs gchart">${dowChart}</div>` : '<p class="muted">Se irá llenando según apuntes.</p>'}
+    </section>
     <section class="card"><h2>A qué hora</h2>
-      ${hasHours ? `<div class="muted" style="margin-top:6px">Sobre todo hacia las <b>${topH}:00</b></div><div class="hours">${hrs.map(h => `<i style="height:${Math.max(3,h/maxH*100)}%"></i>`).join('')}</div><div class="hlab"><span>0h</span><span>6h</span><span>12h</span><span>18h</span><span>23h</span></div>`
+      ${hasHours ? `<div class="muted" style="margin-top:6px">Sobre todo hacia las <b>${topH}:00</b></div><div class="hours">${hrs.map((h,i) => `<i class="${i===topH && h ? 'top' : ''}" style="height:${Math.max(3,h/maxH*100)}%" data-tip="${i}:00 · ${h}"></i>`).join('')}</div><div class="hlab"><span>0h</span><span>6h</span><span>12h</span><span>18h</span><span>23h</span></div>`
         : '<p class="muted">Se irá llenando con la hora de cada + que pulses desde hoy.</p>'}
     </section>
     ${isMix() ? mixCard() : ''}
@@ -560,7 +607,8 @@ function renderStats(){
       ${rows.length && !S.settings.hideMoney ? rows.map((r,i) => `<div class="rank"><span class="n">${i+1}</span><span class="t"><b>${esc(dealerLabel(r.d))}</b><span>${r.q?r1(r.q)+'/5 de nota':'sin nota'}</span>${i===0||(bestVal && r===bestVal)?`<span style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px">${i===0?'<span class="best" style="margin:0">Más barato</span>':''}${bestVal && r===bestVal?'<span class="best" style="margin:0">Mejor calidad/precio</span>':''}</span>`:''}</span><b>${r1(r.ppg)} €/g</b></div>`).join('')
         : `<p class="muted">${S.settings.hideMoney ? 'Importes ocultos.' : 'Apunta gramos y precio en tus compras para comparar.'}</p>`}
     </section>
-    <section class="card"><h2>Gasto por mes</h2><div class="chart">${mchart}</div></section>`;
+    <section class="card"><h2>Gasto por mes</h2><div class="chart gchart" style="--f:${capLineM}">${S.settings.hideMoney ? '' : '<u class="capline"><b>tope</b></u>'}${mchart}</div></section>`;
+  bindChartTips();
   const gs = $('goStock'); if(gs) gs.onclick = () => switchTab('stock');
   const sr = $('stockReset');
   if(sr) sr.onclick = async () => { if(await ask('¿Empezar a contar el stock desde hoy?', 'Lo que pilles a partir de ahora será tu stock.', 'Empezar')){ S.settings.stockFrom = todayKey(); S.settings.stockCut = null; touchSettings(); renderStats(); } };
@@ -1072,6 +1120,10 @@ function switchTab(t){
   if(window.WTfx) WTfx.kick();
 }
 $('tabs').onclick = e => { const b = e.target.closest('[data-tab]'); if(b) switchTab(b.dataset.tab); };
+document.addEventListener('pointerdown', e => {
+  const b = e.target.closest('button, .tabs button'); if(!b || b.closest('.round, #board, .pad, .gate-j') || b.disabled) return;
+  try{ navigator.vibrate && navigator.vibrate(4); }catch(_){}
+}, {passive:true});
 if(window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', applyLook);
 
 function netState(){ $('offlineTag').classList.toggle('hidden', navigator.onLine); if(navigator.onLine) syncNow(); }
