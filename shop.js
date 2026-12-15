@@ -27,43 +27,46 @@ window.WTfx = (() => {
   const puff = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
     r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.45, 'rgba(255,255,255,.55)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return c; })();
   const puffDark = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.drawImage(puff, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#aaa7a2'; g.fillRect(0, 0, 64, 64); return c; })();
-  let smokeT = 0, smokeIn = 0;
+  let smokeT = 0, smokeIn = 0, tipLast = null, tipSeen = 0;
+  const trackTip = () => { const m = tip(), n = performance.now(); if(m){ tipLast = m; tipSeen = n; return m; } return tipLast && n - tipSeen < 450 ? tipLast : (tipLast = null); };
   function stepSmoke(t, dt){ smokeT += dt; const on = smokeOn() && tipP; smokeIn = Math.max(0, Math.min(1, smokeIn + (on ? dt / 1.2 : -dt / .6))); if(on) smoke.length = 1; else if(!smokeIn) smoke.length = 0; }
-  // humo: cintas translúcidas que suben despacio y se retuercen en S, como un humo de dibujo
-  const STR = [ { L: 125, amp: 16, f: .030, sp: .10, ph: 0,   w: 1,   a: 1,   dx: 6,   tw: .045, ts: .16 },
-                { L: 105, amp: 14, f: .036, sp: .12, ph: 2.1, w: .8,  a: .85, dx: -10, tw: .055, ts: .19 },
-                { L: 88, amp: 11, f: .044, sp: .14, ph: 4.2, w: .65, a: .7,  dx: 14,  tw: .07,  ts: .22 } ];
+  // humo realista: hilo fino que sube recto, se vuelve turbulento, se abre y se desvanece
+  const STR = [ { L: 110, amp: 15, f: .045, sp: .22, ph: 0,   w: 1.7, a: 1,   dx: 4 },
+                { L: 92,  amp: 13, f: .055, sp: .26, ph: 2.4, w: 1.4, a: .8,  dx: 18 },
+                { L: 78,  amp: 11, f: .065, sp: .3,  ph: 4.4, w: 1.2, a: .7,  dx: -12 },
+                { L: 55,  amp: 8,  f: .08,  sp: .34, ph: 1.2, w: 1,   a: .5,  dx: 9 } ];
   function drawSmoke(){
     const tp = tipP; if(!tp || !smokeIn) return;
-    const dk = dark(), t = smokeT, A = smokeIn, col = dk ? '240,243,240' : '168,172,178';
+    const dk = dark(), t = smokeT, A = smokeIn, col = dk ? '232,236,232' : '176,180,184';
     cx.save(); cx.lineCap = 'round'; cx.lineJoin = 'round';
     const hz = cx.createRadialGradient(tp.x, tp.y - 2, 0, tp.x, tp.y - 2, 13);
     hz.addColorStop(0, `rgba(${col},${(dk ? .16 : .22) * A})`); hz.addColorStop(1, `rgba(${col},0)`);
     cx.fillStyle = hz; cx.fillRect(tp.x - 14, tp.y - 16, 28, 28);
+    // brasa viva: resplandor que parpadea, el humo nace de aquí
+    const fl = .8 + .2 * Math.sin(t * 7.3 + Math.sin(t * 2.9) * 2) + .08 * Math.sin(t * 17);
+    cx.globalCompositeOperation = 'lighter';
+    const eg = cx.createRadialGradient(tp.x, tp.y, 0, tp.x, tp.y, 12);
+    eg.addColorStop(0, `rgba(255,170,70,${.42 * A * fl})`); eg.addColorStop(.35, `rgba(255,110,30,${.2 * A * fl})`); eg.addColorStop(1, 'rgba(255,90,20,0)');
+    cx.fillStyle = eg; cx.fillRect(tp.x - 13, tp.y - 13, 26, 26);
+    cx.globalCompositeOperation = 'source-over';
     for(const st of STR){
-      const N = 46, L = st.L * (.94 + .06 * Math.sin(t * .13 + st.ph)), C = [], Rr = [];
+      const N = 36, L = st.L * (.9 + .1 * Math.sin(t * .23 + st.ph)), P = [];
       for(let i = 0; i <= N; i++){
-        const k = i / N, turb = Math.pow(Math.max(0, k - .08) / .92, 1.15);     // casi recto al nacer, vuelve a curvarse arriba
-        const x = tp.x - 1 + st.dx * k * k
+        const k = i / N, turb = Math.max(0, k - .1) / .9;      // abajo casi recto, arriba turbulento
+        const x = tp.x + st.dx * k * k
           + Math.sin(k * L * st.f - t * st.sp * 2 + st.ph) * st.amp * turb
-          + Math.sin(k * L * st.f * 1.9 - t * st.sp * 2.6 + st.ph * 1.6) * st.amp * .38 * turb * turb;
-        const y = tp.y + 1 - k * L;
-        // ancho de la cinta: crece con la altura y se "retuerce" (pasa de ancha a fina)
-        const twist = .3 + .7 * Math.abs(Math.sin(k * L * st.tw - t * st.ts + st.ph));
-        const hw = (1.6 + 13 * Math.pow(k, .8)) * st.w * twist;
-        C.push([x, y]); Rr.push(hw);
+          + Math.sin(k * L * st.f * 2.7 - t * st.sp * 3.1 + st.ph * 1.7) * st.amp * .35 * turb * turb
+          + Math.sin(t * .17 + st.ph) * 4 * k;
+        P.push([x, tp.y + 1 - k * L, k]);
       }
-      const edge = side => { const o = []; for(let i = 0; i <= N; i++){ const p = C[i], q = C[Math.min(N, i + 1)], r = C[Math.max(0, i - 1)], dxx = q[0] - r[0], dyy = q[1] - r[1], d = Math.hypot(dxx, dyy) || 1;
-          o.push([p[0] + side * (-dyy / d) * Rr[i], p[1] + side * (dxx / d) * Rr[i]]); } return o; };
-      const Lf = edge(1), Rt = edge(-1), y0 = tp.y, y1 = tp.y - L, k = A * st.a * (dk ? .85 : 1.3);
-      const g = cx.createLinearGradient(0, y0, 0, y1);
-      g.addColorStop(0, `rgba(${col},${.55 * k})`); g.addColorStop(.18, `rgba(${col},${.42 * k})`); g.addColorStop(.6, `rgba(${col},${.22 * k})`); g.addColorStop(1, `rgba(${col},0)`);
-      cx.shadowColor = `rgba(${col},${.35 * k})`; cx.shadowBlur = 7; cx.fillStyle = g;
-      cx.beginPath(); cx.moveTo(Lf[0][0], Lf[0][1]); for(let i = 1; i <= N; i++) cx.lineTo(Lf[i][0], Lf[i][1]); for(let i = N; i >= 0; i--) cx.lineTo(Rt[i][0], Rt[i][1]); cx.closePath(); cx.fill();
-      // brillo en el borde de la cinta, más nítido
-      cx.shadowBlur = 0; const g2 = cx.createLinearGradient(0, y0, 0, y1); g2.addColorStop(0, `rgba(${col},${.6 * k})`); g2.addColorStop(.7, `rgba(${col},${.26 * k})`); g2.addColorStop(1, `rgba(${col},0)`);
-      cx.strokeStyle = g2; cx.lineWidth = 1.1;
-      for(const E of [Lf, Rt]){ cx.beginPath(); cx.moveTo(E[0][0], E[0][1]); for(let i = 1; i <= N; i++) cx.lineTo(E[i][0], E[i][1]); cx.stroke(); }
+      const path = () => { cx.beginPath(); cx.moveTo(P[0][0], P[0][1]); for(let i = 1; i < N; i++){ const mx = (P[i][0] + P[i + 1][0]) / 2, my = (P[i][1] + P[i + 1][1]) / 2; cx.quadraticCurveTo(P[i][0], P[i][1], mx, my); } };
+      const y0 = tp.y, y1 = tp.y - L, k = A * st.a * (dk ? .8 : 1.35);
+      // capas: halo ancho difuso (más arriba), cuerpo medio, hilo fino (más abajo)
+      for(const [w, al, a0, blur] of [[st.w * 14, .04, .35, 14], [st.w * 5, .085, .7, 5], [st.w, .26, .9, 1.2]]){
+        const g = cx.createLinearGradient(0, y0, 0, y1);
+        g.addColorStop(0, `rgba(${col},${al * k * a0 * .3})`); g.addColorStop(.12, `rgba(${col},${al * k})`); g.addColorStop(.55, `rgba(${col},${al * k * .75})`); g.addColorStop(1, `rgba(${col},0)`);
+        cx.shadowColor = `rgba(${col},${al * k})`; cx.shadowBlur = blur; cx.strokeStyle = g; cx.lineWidth = w; path(); cx.stroke();
+      }
     }
     // volutas pequeñas pegadas a la brasa: el humo nace de ahí
     for(let i = 0; i < 3; i++){
@@ -132,9 +135,9 @@ window.WTfx = (() => {
     raf = 0;
     if(!W || S.settings.discreet){ cx.clearRect(0, 0, cv.width, cv.height); return; }
     const dt = last ? Math.min(.05, (t - last) / 1000) : .016; last = t;
-    if(!enabled()){ tipP = tip(); stepSmoke(t, dt); cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, W, HH); drawSmoke(); if(tipP && smokeOn() || smoke.length) raf = requestAnimationFrame(loop); return; }
+    if(!enabled()){ tipP = trackTip(); stepSmoke(t, dt); cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, W, HH); drawSmoke(); if(tipP && smokeOn() || smoke.length) raf = requestAnimationFrame(loop); return; }
     const def = deficit();
-    tipP = tip(); stepSmoke(t, dt);
+    tipP = trackTip(); stepSmoke(t, dt);
     const trickle = Date.now() < trickleUntil;
     if(def > .5 || trickle){ spawnAcc -= dt; if(spawnAcc <= 0){ const fill = def > .5; spawn(fill ? 2 + Math.floor(Math.random() * 3) : 1 + Math.floor(Math.random() * 2), pileTop()); spawnAcc = fill ? 1.1 + Math.random() * 2.2 : 2.5 + Math.random() * 3.5; } }
     let eroding = false;
