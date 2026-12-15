@@ -156,7 +156,7 @@ function sumRangeK(from, days, f){ let t = 0; for(let i=0;i<days;i++) t += f(key
 /* ---------- imágenes ---------- */
 function jointImg(kind, style, force){
   if(S.settings.discreet) return `<span class="dot ${kind==='ghost'?'ghost':''}"></span>`;
-  const c = force ? force === 'cig' : isTab(), src = kind === 'lit' ? (c ? 'img/cig-lit-v1.webp' : 'img/joint-lit-v2.webp') : kind === 'off' ? (c ? 'img/cig-off-v1.webp' : 'img/joint-off-v2.webp') : kind === 'stub' ? (c ? 'img/cig-stub.webp' : 'img/joint-stub.webp') : (c ? 'img/cig-v1.webp' : 'img/joint-v2.webp');
+  const c = force ? force === 'cig' : isTab(), src = kind === 'lit' ? (c ? 'img/cig-lit-v2.webp' : 'img/joint-lit-v2.webp') : kind === 'off' ? (c ? 'img/cig-off-v2.webp' : 'img/joint-off-v2.webp') : kind === 'stub' ? (c ? 'img/cig-stub-v2.webp' : 'img/joint-stub.webp') : (c ? 'img/cig-v2.webp' : 'img/joint-v2.webp');
   return `<img class="joint ${kind==='lit'?'jl':''}" src="${src}" alt="" draggable="false" style="${style||''}">`;
 }
 function pileHtml(n, isToday){
@@ -167,7 +167,7 @@ function pileHtml(n, isToday){
   (lastKind === 'piti' ? [['porro', n - p], ['piti', p]] : [['piti', p], ['porro', n - p]]).forEach(([kd, c]) => { for(let i = 0; i < c; i++) ks.push(kd); });
   const vis = ks.slice(-shown), fk = i => isMix() ? (vis[i] === 'piti' ? 'cig' : 'joint') : undefined;
   const avail = ($('pile').clientWidth || 320) - (extra ? 34 : 0);
-  const L = lit ? Math.min(112, avail * .38) : 0;
+  const L = lit ? Math.min(isTab() || isMix() ? 128 : 112, avail * (isTab() || isMix() ? .42 : .38)) : 0;
   // las anteriores ya fumadas: chustas, a la misma escala que el porro entero
   const w = rest ? Math.min(44, (avail - L - 8) / (rest * 1.08)) : 0;
   let h = '';
@@ -351,7 +351,7 @@ function renderBuys(){
     </div>`;
   };
   let h = '';
-  if(!S.buys.length) h = `<div class="empty">${S.settings.discreet?'':`<img src="${isTab() ? 'img/cig-v1.webp' : 'img/joint-v2.webp'}" alt="">`}Aún no has apuntado nada</div>`;
+  if(!S.buys.length) h = `<div class="empty">${S.settings.discreet?'':`<img src="${isTab() ? 'img/cig-v2.webp' : 'img/joint-v2.webp'}" alt="">`}Aún no has apuntado nada</div>`;
   if(pend.length) h += '<div class="sec">Pendiente de pagar</div>' + pend.map(card).join('');
   if(done.length) h += '<div class="sec">Pagado</div>' + done.map(card).join('');
   $('buyList').innerHTML = h;
@@ -402,7 +402,7 @@ function buyForm(b){
 /* ---------- DEALERS ---------- */
 function renderDealers(){
   $('addDealer').textContent = W().addDealer;
-  if(!S.dealers.length){ $('dealerList').innerHTML = `<div class="empty">${S.settings.discreet?'':`<img src="${isTab() ? 'img/cig-v1.webp' : 'img/joint-v2.webp'}" alt="">`}Añade tus ${esc(W().dealers)} para puntuarlos</div>`; return; }
+  if(!S.dealers.length){ $('dealerList').innerHTML = `<div class="empty">${S.settings.discreet?'':`<img src="${isTab() ? 'img/cig-v2.webp' : 'img/joint-v2.webp'}" alt="">`}Añade tus ${esc(W().dealers)} para puntuarlos</div>`; return; }
   const list = [...S.dealers].sort((a,b) => (b.rating||0) - (a.rating||0) || dealerLabel(a).localeCompare(dealerLabel(b)));
   $('dealerList').innerHTML = list.map(d => {
     const buys = S.buys.filter(b => b.dealer === d.id);
@@ -620,7 +620,7 @@ function bindTg(id, fn){ const el = $(id); if(el) el.onclick = () => { const on 
 
 const MODES_UI = [
   { id:'weed',  n:'Weed',   d:'Porros y verde', img:'img/joint-v2.webp' },
-  { id:'tabaco',n:'Tabaco', d:'Cigarros, sin dealers', img:'img/cig-v1.webp' },
+  { id:'tabaco',n:'Tabaco', d:'Cigarros, sin dealers', img:'img/cig-v2.webp' },
   { id:'mixto', n:'Mixto',  d:'Porro con tabaco', img:'img/joint-v2.webp' }
 ];
 function setMode(m){
@@ -1092,7 +1092,7 @@ function applyLook(){
   const tcol = { weed:['#0F1A10','#E9F4DF'], tabaco:['#1C140D','#F1E6D8'], mixto:['#16190C','#EDE6CC'] }[MODE()];
   document.documentElement.dataset.mode = s.discreet ? 'weed' : MODE();
   $('themeColor').setAttribute('content', dark ? tcol[0] : tcol[1]);
-  document.querySelectorAll('.gate-j').forEach(i => i.src = isTab() ? 'img/cig-v1.webp' : 'img/joint-v2.webp');
+  document.querySelectorAll('.gate-j').forEach(i => i.src = isTab() ? 'img/cig-v2.webp' : 'img/joint-v2.webp');
   $('gateSub').textContent = 'Tu cuenta guarda todo por ti. Cuenta tus ' + W().many + ' sin perder nada.';
   $('plus2').classList.toggle('hidden', !isMix()); document.querySelectorAll('.plbl').forEach(e => e.classList.toggle('hidden', !isMix())); $('ctrl').classList.toggle('mix', isMix());
   document.querySelector('#tabs [data-tab="dealers"]').classList.toggle('hidden', isTab());
