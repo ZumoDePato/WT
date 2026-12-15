@@ -31,10 +31,10 @@ window.WTfx = (() => {
   const trackTip = () => { const m = tip(), n = performance.now(); if(m){ tipLast = m; tipSeen = n; return m; } return tipLast && n - tipSeen < 450 ? tipLast : (tipLast = null); };
   function stepSmoke(t, dt){ smokeT += dt; const on = smokeOn() && tipP; smokeIn = Math.max(0, Math.min(1, smokeIn + (on ? dt / 1.2 : -dt / .6))); if(on) smoke.length = 1; else if(!smokeIn) smoke.length = 0; }
   // humo realista: hilo fino que sube recto, se vuelve turbulento, se abre y se desvanece
-  const STR = [ { L: 110, amp: 15, f: .045, sp: .22, ph: 0,   w: 1.7, a: 1,   dx: 4 },
-                { L: 92,  amp: 13, f: .055, sp: .26, ph: 2.4, w: 1.4, a: .8,  dx: 18 },
-                { L: 78,  amp: 11, f: .065, sp: .3,  ph: 4.4, w: 1.2, a: .7,  dx: -12 },
-                { L: 55,  amp: 8,  f: .08,  sp: .34, ph: 1.2, w: 1,   a: .5,  dx: 9 } ];
+  const STR = [ { L: 110, amp: 6,   f: .045, sp: .22, ph: 0,   w: 1.7, a: 1,   dx: 0 },
+                { L: 92,  amp: 5,   f: .055, sp: .26, ph: 2.4, w: 1.4, a: .8,  dx: 1.5 },
+                { L: 78,  amp: 4.5, f: .065, sp: .3,  ph: 4.4, w: 1.2, a: .7,  dx: -1.5 },
+                { L: 55,  amp: 3.5, f: .08,  sp: .34, ph: 1.2, w: 1,   a: .5,  dx: 1 } ];
   function drawSmoke(){
     const tp = tipP; if(!tp || !smokeIn) return;
     const dk = dark(), t = smokeT, A = smokeIn, col = dk ? '232,236,232' : '176,180,184';
@@ -56,7 +56,7 @@ window.WTfx = (() => {
         const x = tp.x + st.dx * k * k
           + Math.sin(k * L * st.f - t * st.sp * 2 + st.ph) * st.amp * turb
           + Math.sin(k * L * st.f * 2.7 - t * st.sp * 3.1 + st.ph * 1.7) * st.amp * .35 * turb * turb
-          + Math.sin(t * .17 + st.ph) * 4 * k;
+          + Math.sin(t * .17 + st.ph) * 1.5 * k;
         P.push([x, tp.y + 1 - k * L, k]);
       }
       const path = () => { cx.beginPath(); cx.moveTo(P[0][0], P[0][1]); for(let i = 1; i < N; i++){ const mx = (P[i][0] + P[i + 1][0]) / 2, my = (P[i][1] + P[i + 1][1]) / 2; cx.quadraticCurveTo(P[i][0], P[i][1], mx, my); } };
