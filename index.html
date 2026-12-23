@@ -463,8 +463,7 @@ body{overscroll-behavior-y:contain}
 button{transition:transform .18s cubic-bezier(.3,1.5,.5,1),box-shadow .12s,background-color .2s,opacity .2s;touch-action:manipulation}
 button:not(.round):not(.add):not(.pad button):active{transform:scale(.96)}
 .card{transition:transform .25s cubic-bezier(.2,.8,.3,1),box-shadow .25s}
-.card.hero{background:linear-gradient(135deg,var(--g1),var(--g2));color:#fff;box-shadow:0 5px 0 var(--g2);position:relative;overflow:hidden}
-.card.hero::after{content:"";position:absolute;right:-40px;top:-40px;width:140px;height:140px;border-radius:50%;background:rgba(255,255,255,.12)}
+.card.hero,.card.sumhero{background:linear-gradient(135deg,var(--g1),var(--g2));color:#fff;box-shadow:0 5px 0 var(--g2);position:relative;overflow:hidden}
 .headline{margin:0 0 14px;font-size:20px;font-weight:600;line-height:1.25;position:relative;z-index:1}
 .wprog{height:12px;border-radius:99px;background:rgba(255,255,255,.28);overflow:hidden;position:relative;z-index:1}
 .wprog i{display:block;height:100%;border-radius:99px;background:#fff;transform-origin:left;animation:wgrow .9s cubic-bezier(.2,.8,.3,1) both}

@@ -570,7 +570,7 @@ function renderStats(){
   const bestVal = rows.length ? rows.reduce((a,b) => b.score > a.score ? b : a) : null;
 
   $('statsBox').innerHTML = `
-    <section class="card hero">
+    <section class="card sumhero">
       <p class="headline">${headline}</p>
       <div class="wprog" title="Tope semanal"><i style="width:${pct}%" class="${thisW > wkNow ? 'over' : ''}"></i></div>
       <div class="wlab"><span>${thisW} esta semana</span><span>tope ${wkNow}</span></div>
