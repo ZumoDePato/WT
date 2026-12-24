@@ -1,17 +1,40 @@
 {
   "name": "wt-escritorio",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "WT - Simple Weed Tracker (escritorio)",
   "main": "main.js",
   "author": "ZumoDePato",
-  "scripts": { "start": "electron ." },
-  "devDependencies": { "electron": "^33.0.0", "electron-builder": "^25.1.8" },
+  "scripts": {
+    "start": "electron ."
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.1.8"
+  },
   "build": {
     "appId": "com.zumodepato.wt.desktop",
     "productName": "WT",
-    "files": ["main.js", "app/**/*"],
+    "files": [
+      "main.js",
+      "app/**/*"
+    ],
     "icon": "app/img/icon-512.png",
-    "win": { "target": "portable", "artifactName": "WT.exe" },
-    "portable": { "artifactName": "WT.exe" }
+    "win": {
+      "target": "nsis"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": "always",
+      "createStartMenuShortcut": true,
+      "shortcutName": "WT App",
+      "runAfterFinish": true,
+      "artifactName": "WT-Instalador.exe",
+      "deleteAppDataOnUninstall": false
+    },
+    "electronLanguages": [
+      "es",
+      "en-US"
+    ]
   }
 }

@@ -18,16 +18,16 @@ jobs:
         run: |
           mkdir -p desktop/app
           cp -r index.html app.js shop.js cards.js games.js sw.js reset.html reset.js manifest.webmanifest img desktop/app/
-      - name: Construir WT.exe
+      - name: Construir instalador
         working-directory: desktop
         env: { CSC_IDENTITY_AUTO_DISCOVERY: 'false' }
         run: |
           npm install
-          npx electron-builder --win portable --publish never
+          npx electron-builder --win nsis --publish never
       - name: Publicar EXE
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
           gh release delete exe-latest -y --cleanup-tag || true
-          gh release create exe-latest desktop/dist/WT.exe --title "WT (Windows)" --notes "WT.exe portable de escritorio, generado desde el ultimo cambio de main."
+          gh release create exe-latest desktop/dist/WT-Instalador.exe --title "WT (Windows)" --notes "Instalador de WT para Windows (crea acceso directo y abre la app), generado desde el ultimo cambio de main."
       - uses: actions/upload-artifact@v4
-        with: { name: WT-exe, path: desktop/dist/WT.exe }
+        with: { name: WT-exe, path: desktop/dist/WT-Instalador.exe }
