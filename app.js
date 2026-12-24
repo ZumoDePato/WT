@@ -1107,15 +1107,16 @@ function applyLook(){
   $('lockNow').classList.toggle('hidden', !SEC.pinHash);
   if(window.WTfx) WTfx.look();
 }
-const tabSub = () => ({ tracker: W().sub, buys: 'Lo que te gastas', stats: 'Cómo vas', dealers: S.settings.discreet ? 'Tus contactos' : 'Tus dealers, puntuados', shop: 'Papelas, temas y ceniza', stock: 'Lo que te queda' })[tab];
+const tabSub = () => ({ tracker: W().sub, buys: 'Lo que te gastas', stats: 'Cómo vas', dealers: S.settings.discreet ? 'Tus contactos' : 'Tus dealers, puntuados', shop: 'Papelas, temas y ceniza', games: 'Minijuegos y papelas', stock: 'Lo que te queda' })[tab];
 function switchTab(t){
   if((t === 'dealers' || t === 'stock') && isTab()) t = 'tracker';
+  if(t === 'games' && !matchMedia('(min-width:1000px)').matches) t = 'tracker';
   const prev = tab; tab = t;
   document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x.dataset.tab === t));
-  ['tracker','buys','stats','stock','dealers','shop'].forEach(x => $('tab-'+x).classList.toggle('hidden', x !== t));
+  ['tracker','buys','stats','stock','dealers','games','shop'].forEach(x => $('tab-'+x).classList.toggle('hidden', x !== t));
   $('hdrSub').textContent = tabSub();
   renderAll(); window.scrollTo({top:0});
-  if(prev !== t){ const el = $('tab-'+t), o = ['tracker','buys','stats','stock','dealers','shop'];
+  if(prev !== t){ const el = $('tab-'+t), o = ['tracker','buys','stats','stock','dealers','games','shop'];
     el.style.setProperty('--dx', (o.indexOf(t) > o.indexOf(prev) ? 22 : -22) + 'px'); el.classList.remove('tin'); void el.offsetWidth; el.classList.add('tin'); }
   if(window.WTfx) WTfx.kick();
 }
@@ -1124,6 +1125,24 @@ document.addEventListener('pointerdown', e => {
   const b = e.target.closest('button, .tabs button'); if(!b || b.closest('.round, #board, .pad, .gate-j') || b.disabled) return;
   try{ navigator.vibrate && navigator.vibrate(4); }catch(_){}
 }, {passive:true});
+/* escritorio: atajos de teclado, sync en vivo, y si se encoge la ventana se sale de Juegos */
+document.addEventListener('keydown', e => {
+  if(e.ctrlKey || e.metaKey || e.altKey || !matchMedia('(min-width:1000px)').matches) return;
+  const t = e.target; if(t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable)) return;
+  if(['veil','dlgVeil'].some(i => $(i).classList.contains('show')) || !$('lock').classList.contains('hidden') || !$('gate').classList.contains('hidden')) return;
+  const k = e.key, click = id => { const b = $(id); if(b && !b.disabled && !b.classList.contains('hidden')){ e.preventDefault(); b.click(); } };
+  if(tab === 'tracker'){
+    if(k === '+' || k === '='){ click('plus'); return; }
+    if(k === 'p' || k === 'P'){ click('plus2'); return; }
+    if(k === '-' || k === '_'){ click('minus'); return; }
+    if(k === 'ArrowLeft'){ click('dPrev'); return; }
+    if(k === 'ArrowRight'){ click('dNext'); return; }
+  }
+  if(/^[1-9]$/.test(k)){ const bs = [...document.querySelectorAll('#tabs button')].filter(b => b.offsetParent); const b = bs[+k - 1]; if(b){ e.preventDefault(); switchTab(b.dataset.tab); } }
+});
+setInterval(() => { if(!document.hidden && matchMedia('(min-width:1000px)').matches) syncNow(); }, 45000);
+window.addEventListener('focus', () => { if(matchMedia('(min-width:1000px)').matches) syncNow(); });
+matchMedia('(min-width:1000px)').addEventListener?.('change', ev => { if(!ev.matches && tab === 'games') switchTab('tracker'); });
 if(window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', applyLook);
 
 function netState(){ $('offlineTag').classList.toggle('hidden', navigator.onLine); if(navigator.onLine) syncNow(); }
@@ -1141,6 +1160,7 @@ function renderAll(){
   if(tab === 'stock' && window.renderStock) renderStock();
   if(tab === 'dealers') renderDealers();
   if(tab === 'shop' && window.renderShop) renderShop();
+  if(tab === 'games' && window.renderGames) renderGames();
 }
 
 /* ---------- pantalla de inicio ---------- */
