@@ -18,8 +18,8 @@ window.TrapiCfg = {
   // etapa: lo que cuesta llegar a ella
   etapas: {
     1: { nombre: ['El banco del parque', 'El puesto del parque'], coste: 0 },
-    2: { nombre: ['El armario', 'El invernadero de casa'], coste: 110 },
-    3: { nombre: ['El piso', 'La terraza'], coste: 1200, pronto: true }
+    2: { nombre: ['El armario', 'El invernadero de casa'], coste: 60 },
+    3: { nombre: ['El piso', 'La terraza'], coste: 600, pronto: true }
   },
 
   // crece: s · cosecha: unidades por maceta · suerte: probabilidad de cosecha doble · desbloqueo: precio único
@@ -47,6 +47,9 @@ window.TrapiCfg = {
                  niveles: ['Plástico', 'Barro', 'Textil', 'Hidropónica', 'Dorada'] },
     luz:       { etapa: 2, costes: [220, 1100], por: [1, 1.4, 2, 3], nombre: ['Luces', 'Luces'], efecto: 'Las plantas crecen más rápido',
                  niveles: ['Bombilla', 'Fluorescente', 'LED', 'Sol artificial'] },
+    riego:     { etapa: 2, base: 70,  por: .08, max: 15, nombre: ['Riego por goteo', 'Riego por goteo'], efecto: 'Las plantas crecen un 8 % más rápido' },
+    abono:     { etapa: 2, base: 110, por: .1,  suerte: .01, max: 20, nombre: ['Abono', 'Abono'], efecto: '+10 % al precio de lo que plantas y +1 % de cosecha doble' },
+    ventilacion: { etapa: 2, base: 130, por: .1, max: 10, nombre: ['Ventilación', 'Ventilación'], efecto: 'Menos olor: las patrullas tardan un 10 % más en volver' },
     armario:   { etapa: 2, costes: [120, 600, 2200], por: [0, 40, 120, 300], nombre: ['Cajones del armario', 'Estantes'], efecto: 'Mucho más almacén',
                  niveles: ['Sin cajones', 'Caja de zapatos', 'Cajonera', 'Doble fondo'] },
     yaya:      { etapa: 2, base: 160, por: .85, espera: 9, nombre: ['La Yaya', 'La Yaya'], efecto: 'Riega, cosecha y vuelve a plantar sola', frase: '«Esto con agua del grifo y cariño, hijo»' }

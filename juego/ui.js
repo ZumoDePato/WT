@@ -188,7 +188,7 @@
   function compraMejora(k, b){
     const pre = J.mej[k].pre, r = L.mejora(J.p, k, J.p.lote); if(!r) return niega(pre);
     hunde(pre); suena(r.hito ? 'hito' : 'compra'); J.brillo[k] = 1; anima(J.mej[k].cv, [{ transform: 'scale(1.3) rotate(-7deg)', filter: 'brightness(1.8)' }, { transform: 'none', filter: 'none' }], 380);
-    const q = puntos(), pt = ['macetas', 'maceta', 'luz', 'yaya'].includes(k) ? q.macetas[q.macetas.length - 1] : ['mochila', 'armario'].includes(k) ? q.almacen : q.prota;
+    const q = puntos(), pt = ['macetas', 'maceta', 'luz', 'yaya', 'riego', 'abono', 'ventilacion'].includes(k) ? q.macetas[q.macetas.length - 1] : ['mochila', 'armario'].includes(k) ? q.almacen : q.prota;
     salta(pt, r.hito ? 16 : 8, ['#ffc83d', '#fff4dc', '#1fb5a3']); if(r.hito) numero('¡x2!', pt);
     if(k === 'yaya' && !J.p.vistos.yaya) vinetas('yaya');
     guarda(false);

@@ -660,6 +660,55 @@
     return cache[clave] = c;
   }
 
+  // ---------- mejoras de la etapa 2: riego, abono y ventilación ----------
+  function sprRiego(n) { // tubito de goteo para n macetas (lienzo de escena)
+    return cv('riego' + n, W, H, function (l) {
+      function seg(x0, y0, x1, y1) { l.lin(x0, y0, x1, y1, TEAL[3]); }
+      var filas = n > 2 ? [187, 121] : [187], i;
+      // contorno primero para que se lea sobre la madera y el fondo oscuro
+      function tramos(f) {
+        f(59, filas[filas.length - 1], 59, 187);
+        filas.forEach(function (y, k) { f(59, y, (k ? n - 2 : Math.min(n, 2)) > 1 ? 129 : 89, y); });
+        for (i = 0; i < n; i++) { var p = POS_MAC[i]; f(p[0] + 13, p[1] + (i < 2 ? 3 : 2), p[0] + 13, p[1] - 20); f(p[0] + 13, p[1] - 20, p[0] + 7, p[1] - 20); }
+      }
+      tramos(function (x0, y0, x1, y1) { l.lin(x0, y0, x1, y1, K, 3); });
+      tramos(seg);
+      for (i = 0; i < n; i++) { var p = POS_MAC[i]; l.r(p[0] + 6, p[1] - 21, 3, 4, K); l.r(p[0] + 7, p[1] - 20, 1, 2, AZUL[3]); l.r(p[0] + 12, p[1] + (i < 2 ? 2 : 1), 3, 3, AM); }
+    });
+  }
+  function hacerSaco(l, x, y) { // saco abierto con pala y estrella, 20x22
+    var T = R('8a5a34 b88350 d9a86c eec48a');
+    l.pol([[x + 2, y + 10], [x + 17, y + 10], [x + 19, y + 21], [x, y + 21]], T);
+    l.el(x + 9.5, y + 10, 8, 3, T); l.el(x + 9.5, y + 10, 6, 1.8, MADE[0], { g: 0 }); l.r(x + 5, y + 9, 3, 1, MADE[1]);
+    // pala clavada: hoja ancha, mango de madera y asa
+    l.pol([[x + 7, y + 4], [x + 13, y + 7], [x + 11, y + 11], [x + 7, y + 10]], GRIS, { k: 1 });
+    l.lin(x + 11, y + 6, x + 15, y + 2, K, 3); l.lin(x + 11, y + 6, x + 15, y + 2, MADE[3]);
+    l.lin(x + 13, y, x + 17, y + 4, K, 3); l.lin(x + 13, y, x + 17, y + 4, ROJO[2]);
+    l.mat(x + 6, y + 13, ['...k...', '..kyk..', 'kkkyykk', '.kyyyk.', '..yyy..', '.kk.kk.'], { k: K, y: AM });
+  }
+  function hacerVentilador(l, c, r, giro) { // carcasa cuadrada centrada en (c,c)
+    l.caja(c - r, c - r, r * 2, r * 2, CANA, { r: 3 });
+    l.el(c, c, r - 2, r - 2, MAR[0]);
+    for (var i = 0; i < 3; i++) {
+      var a = giro + i * Math.PI * 2 / 3, q = r - 2.5;
+      l.pol([[c, c], [c + Math.cos(a) * q, c + Math.sin(a) * q], [c + Math.cos(a + 1) * q, c + Math.sin(a + 1) * q]], TEAL, { g: 0 });
+    }
+    // rejilla
+    for (var g = 0; g < 4; g++) { var b = g * Math.PI / 2; l.lin(Math.round(c - 0.5 + Math.cos(b) * 3), Math.round(c - 0.5 + Math.sin(b) * 3), Math.round(c - 0.5 + Math.cos(b) * (r - 2)), Math.round(c - 0.5 + Math.sin(b) * (r - 2)), GRIS[3]); }
+    l.el(c, c, 2.5, 2.5, AMA);
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (p) { l.p(c + p[0] * (r - 2) - (p[0] > 0 ? 1 : 0), c + p[1] * (r - 2) - (p[1] > 0 ? 1 : 0), K); });
+  }
+  function sprVentilador(f) { return cv('vent' + f, 28, 28, function (l) { hacerVentilador(l, 14, 12, f * 1.05 + 0.3); }); }
+  function sprManguera() { // tubo flexible del ventilador al armario
+    return cv('mang', W, 40, function (l) {
+      var pts = [], i;
+      for (i = 0; i <= 14; i++) { var u = i / 14, m = 1 - u; pts.push([m * m * 165 + 2 * m * u * 146 + u * u * 141, m * m * 18 + 2 * m * u * 6 + u * u * 27]); }
+      pts.forEach(function (p) { l.el(p[0], p[1], 4, 4, K, { g: 0 }); });
+      pts.forEach(function (p, k) { l.el(p[0], p[1], 3, 3, GRIS[k & 1 ? 1 : 3], { g: 0 }); });
+      l.caja(137, 25, 9, 4, NEGRO, { r: 1 });
+    });
+  }
+
   // ---------- disposición: la usan escena, zonas y puntos ----------
   var POS_MAC = [[76, 184], [116, 184], [76, 119], [116, 119]];
   function nClientes(v, n) { return n.clientela >= 4 ? 3 : n.clientela >= 1 ? 2 : 1; }
@@ -830,9 +879,28 @@
         brillar(ctx, v, 'maceta', pos[0] - 11, pos[1] - 16, 22, 15);
       }
       if (d.plantas.length) brillar(ctx, v, 'macetas', POS_MAC[d.plantas.length - 1][0] - 12, POS_MAC[d.plantas.length - 1][1] - 30, 24, 28);
+      if (n.riego > 0 && d.plantas.length) {
+        ctx.drawImage(sprRiego(d.plantas.length), 0, 0);
+        if (!red) for (i = 0; i < d.plantas.length; i++) {
+          var g = (t * 0.55 + i * 0.29) % 1; // una gota de vez en cuando
+          if (g < 0.22) { ctx.fillStyle = '#7aa6ff'; ctx.fillRect(POS_MAC[i][0] + 7, POS_MAC[i][1] - 17 + (g * 18 | 0), 1, 2); }
+        }
+        brillar(ctx, v, 'riego', 59, d.plantas.length > 2 ? 100 : 165, 72, 22);
+      }
     } else {
       ctx.drawImage(puertasCerradas(), 48, 32);
       ctx.fillStyle = LUZ[luzN].ramp[2]; ctx.fillRect(95, 38, 1, 8); // rendija delatora
+    }
+    if (n.ventilacion > 0) { // en la pared, sobre la puerta
+      if (n.ventilacion >= 5) ctx.drawImage(sprManguera(), 0, 0);
+      var gira = !red && ((t + 1) % 7) < 1.4;
+      ctx.drawImage(sprVentilador(gira ? (t * 12 | 0) % 2 : 0), 154, 8);
+      brillar(ctx, v, 'ventilacion', 156, 10, 24, 24);
+    }
+    if (n.abono > 0) {
+      sombra(ctx, 84, 215, 22);
+      ctx.drawImage(cv('saco', 22, 24, function (l) { hacerSaco(l, 1, 1); }), 73, 193);
+      brillar(ctx, v, 'abono', 74, 194, 20, 21);
     }
     // puerta y guardia asomando
     if (guard && v.guardia.estado === 'aviso') {
@@ -956,6 +1024,12 @@
     silencio: function (l) { l.pol([[3, 9], [7, 9], [13, 3], [13, 21], [7, 15], [3, 15]], GRIS); l.lin(16, 9, 22, 15, K, 4); l.lin(22, 9, 16, 15, K, 4); l.lin(16, 9, 22, 15, CO, 2); l.lin(22, 9, 16, 15, CO, 2); },
     prota: function (l) { cabezaDe(l, 'prota'); },
     cliente: function (l) { cabezaDe(l, 'cliente'); },
+    riego: function (l) {
+      l.el(12, 21, 8, 2.5, MADE); l.caja(10, 10, 4, 11, GRIS); l.caja(7, 6, 10, 5, TEAL, { r: 2 }); l.caja(10, 3, 4, 3, AMA, { r: 1 });
+      [[3, 5], [1, 10], [3, 15], [19, 5], [21, 10], [19, 15]].forEach(function (p) { l.pol([[p[0] + 1, p[1] - 1], [p[0] + 3, p[1] + 2], [p[0] + 1, p[1] + 4], [p[0] - 1, p[1] + 2]], AZUL[3]); l.p(p[0], p[1] + 1, '#ffffff'); });
+    },
+    abono: function (l) { hacerSaco(l, 2, 1); },
+    ventilacion: function (l) { hacerVentilador(l, 12, 11, 0.3); },
     candado: function (l) { l.el(12, 9, 7, 7, GRIS); l.el(12, 9, 3.5, 3.5, K, { g: 0 }); for (var j = 6; j < 12; j++) for (var i = 9; i < 15; i++) if (l.g(i, j) === K && (i - 11.5) * (i - 11.5) + (j - 9) * (j - 9) < 12) l.d[j * 24 + i] = undefined; l.caja(4, 10, 16, 12, AMA, { r: 2, brillo: 1 }); l.el(12, 15, 2, 2, K, { g: 0 }); l.r(11, 16, 2, 3, K); }
   };
   [1, 2, 3, 4, 5].forEach(function (n) {

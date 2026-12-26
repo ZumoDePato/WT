@@ -47,13 +47,13 @@
     return { n, coste, tope: false };
   }
   const multPrecio = p => (1 + M.labia.por * p.niveles.labia) * hito(p.niveles.labia);
-  const precio = (p, k) => P[k].precio * multPrecio(p);
+  const precio = (p, k) => P[k].precio * multPrecio(p) * (P[k].crece ? 1 + M.abono.por * p.niveles.abono : 1);
   const tVenta = p => C.venta.segundos * Math.pow(M.manos.por, p.niveles.manos) / hito(p.niveles.manos);
   const porVenta = p => (1 + p.niveles.clientela) * hito(p.niveles.clientela);
   const capacidad = p => C.almacenBase + M.mochila.por * p.niveles.mochila * hito(p.niveles.mochila) + M.armario.por[p.niveles.armario];
   const ocupado = p => { let t = p.rt.venta ? p.rt.venta.n : 0; for(const k in p.almacen) t += p.almacen[k]; return t; };
   const libre = p => Math.max(0, capacidad(p) - ocupado(p));
-  const tCrece = (p, v) => P[v].crece / M.luz.por[p.niveles.luz];
+  const tCrece = (p, v) => P[v].crece / M.luz.por[p.niveles.luz] / (1 + M.riego.por * p.niveles.riego);
   const cosecha = (p, v) => Math.round(P[v].cosecha * M.maceta.por[p.niveles.maceta]);
   const nicoSeg = p => M.nico.por * p.niveles.nico * hito(p.niveles.nico);          // unidades por segundo
   const yayaEspera = p => p.niveles.yaya ? Math.max(.5, M.yaya.espera * Math.pow(M.yaya.por, p.niveles.yaya - 1) / hito(p.niveles.yaya)) : Infinity;
@@ -112,7 +112,7 @@
   function recoge(p, i, azar){
     const x = p.plantas[i]; if(!x || !lista(p, x)) return null;
     const v = x.variedad, l = Math.floor(libre(p)); if(l < 1) return { lleno: true };
-    const doble = (azar || Math.random)() < P[v].suerte, n = Math.min(l, cosecha(p, v) * (doble ? 2 : 1));
+    const doble = (azar || Math.random)() < P[v].suerte + M.abono.suerte * p.niveles.abono, n = Math.min(l, cosecha(p, v) * (doble ? 2 : 1));
     p.almacen[v] += n; p.plantas[i] = vacia(); p.cuenta.cosechas++; return { v, n, doble };
   }
   function riega(p, i){
@@ -187,7 +187,7 @@
       p.cuenta.esquivas++; termina(p, azar); ev.push({ q: 'esquiva', e, pelos, cuela });
     }
   }
-  function termina(p, azar){ p.rt.guardia = null; p.rt.prox = G.cada[0] + azar() * (G.cada[1] - G.cada[0]); }
+  function termina(p, azar){ p.rt.guardia = null; p.rt.prox = (G.cada[0] + azar() * (G.cada[1] - G.cada[0])) * (1 + M.ventilacion.por * p.niveles.ventilacion); }
 
   // vuelta tras estar fuera: ganancias al 50 %, máx. 8 h; las plantas siguen creciendo
   function vuelve(p, seg){
