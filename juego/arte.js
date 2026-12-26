@@ -181,16 +181,24 @@
     cara(l, cab, o);
     if (o.extra) o.extra(l, cab, tor);
   }
+  // ropa comprada: solo está fijada mientras se pinta escena() (iconos y viñetas salen con la de siempre)
+  var ROPAS = { roja: ROJO, verde: VER, dorada: AMA, galaxia: R('1b1244 2d2170 4a37a6 9a7cf0') }, ropaId = null;
+  function ropaProta() { return ropaId ? ROPAS[ropaId] : MORA; }
   function hazProta(o) {
     return function (l) {
+      var sudadera = ropaProta();
       persona(l, {
-        ropa: MORA, pant: MAR, zap: o.zapNuevo ? ROJO : GRIS, capucha: true, pelo: CAST, bolsillo: true,
+        ropa: sudadera, pant: MAR, zap: o.zapNuevo ? ROJO : GRIS, capucha: true, pelo: CAST, bolsillo: true,
         sentado: o.sentado, parpadeo: o.parpadeo, zapNuevo: o.zapNuevo, boca: o.boca,
         brazoI: o.brazoI, brazoD: o.brazoD,
         extra: function (l, cab) {
           if (o.gafas) { l.r(9, cab - 2, 6, 5, K); l.r(17, cab - 2, 6, 5, K); l.r(15, cab - 1, 2, 1, K); l.r(10, cab - 1, 2, 2, '#7aa6ff'); l.r(18, cab - 1, 2, 2, '#7aa6ff'); }
           if (o.bigote) { l.mat(10, cab + 3, ['..kkk..kkk..', '.kkkkkkkkkk.', 'kkk..kk..kkk'], { k: CAST[0] }); }
         }
+      });
+      if (ropaId === 'galaxia') l.d.forEach(function (c, i) { // estrellitas
+        var a = azar(i * 7.3);
+        if ((c === sudadera[1] || c === sudadera[0]) && a < 0.13) l.d[i] = a < 0.05 ? CR : a < 0.09 ? '#7ee0c8' : '#ff9db0';
       });
     };
   }
@@ -289,7 +297,7 @@
   }
   function spr(tipo, o, disc) {
     o = o || {};
-    var clave = tipo + JSON.stringify(o) + (disc ? 'd' : '');
+    var clave = tipo + JSON.stringify(o) + (disc ? 'd' : '') + (tipo === 'prota' && ropaId ? ropaId : '');
     var fn = tipo === 'prota' ? hazProta(o) : tipo === 'nico' ? hazNico(o) : tipo === 'yaya' ? hazYaya(o) :
       tipo === 'guardia' ? hazGuardia(disc, o) : hazCliente(+tipo.slice(1), o);
     return cv(clave, 32, 60, fn);
@@ -955,14 +963,23 @@
     }
   }
 
+  // escenarios de otros archivos: LUGARES[etapa] = { escena(ctx, v, t, red), zonas(v), puntos(v) }
+  var LUGARES = {};
   function escena(ctx, v) {
     init();
-    var red = !!v.reducido, t = red ? 0 : (v.t || 0), d = disp(v);
+    var red = !!v.reducido, t = red ? 0 : (v.t || 0), d;
     ctx.imageSmoothingEnabled = false;
-    (d.e2 ? escena2 : escena1)(ctx, v, d, t, red);
+    var ropa = v.cosmeticos && v.cosmeticos.ropa;
+    ropaId = Object.prototype.hasOwnProperty.call(ROPAS, ropa) ? ropa : null;
+    try {
+      if (LUGARES[v.etapa]) LUGARES[v.etapa].escena(ctx, v, t, red);
+      else { d = disp(v); (d.e2 ? escena2 : escena1)(ctx, v, d, t, red); }
+      if (KIT.extras) KIT.extras(ctx, v, t, red); // mascota y adorno (arte-7.js)
+    } finally { ropaId = null; }
   }
 
   function zonas(v) {
+    if (LUGARES[v.etapa]) return LUGARES[v.etapa].zonas(v);
     var d = disp(v), z = [], i;
     if (d.e2 && !v.escondido) for (i = 0; i < d.plantas.length; i++) z.push({ id: 'maceta', i: i, x: POS_MAC[i][0] - 19, y: POS_MAC[i][1] - 56, w: 38, h: 58 });
     if (d.clientes.length) { var c = d.clientes[0]; z.push({ id: 'cliente', x: c.x + 3, y: c.y + 4, w: 26, h: 55 }); }
@@ -975,6 +992,7 @@
     return z;
   }
   function puntos(v) {
+    if (LUGARES[v.etapa]) return LUGARES[v.etapa].puntos(v);
     var d = disp(v), pr = d.prota || { x: 146, y: 122 };
     var c = d.clientes[0];
     return {
@@ -1334,5 +1352,7 @@
     Object.keys(ICONOS).forEach(function (id) { sprite(id); });
   }
 
-  window.TrapiArte = { W: W, H: H, init: init, escena: escena, zonas: zonas, puntos: puntos, sprite: sprite, vineta: vineta };
+  // herramientas para los demás archivos de arte
+  var KIT = { ropaProta: ropaProta, W: W, H: H, K: K, PIEL: PIEL, PIEL2: PIEL2, CAST: CAST, NEGRO: NEGRO, CANA: CANA, ROJO: ROJO, NAR: NAR, AMA: AMA, VER: VER, OLI: OLI, OSC: OSC, PAL: PAL, TEAL: TEAL, AZUL: AZUL, MAR: MAR, MORA: MORA, ROSA: ROSA, MADE: MADE, GRIS: GRIS, CREMA: CREMA, CR: CR, AM: AM, CO: CO, TQ: TQ, MO: MO, AZ: AZ, Lz: Lz, cv: cv, azar: azar, cl: cl, R: R, cara: cara, persona: persona, hazProta: hazProta, hazNico: hazNico, hazYaya: hazYaya, hazCliente: hazCliente, hazGuardia: hazGuardia, spr: spr, hacerMaceta: hacerMaceta, sprPlanta: sprPlanta, sprMochila: sprMochila, tramoMochila: tramoMochila, hacerBolsa: hacerBolsa, hacerMoneda: hacerMoneda, hacerArbusto: hacerArbusto, ojos: ojos, hacerArbol: hacerArbol, degradado: degradado, bloque: bloque, cajaCarton: cajaCarton, LUZ: LUZ, sprLampara: sprLampara, sprCono: sprCono, sprRiego: sprRiego, sprVentilador: sprVentilador, hacerSaco: hacerSaco, guardiaPos: guardiaPos, parpadea: parpadea, resp: resp, destello: destello, brillar: brillar, cuerpo: cuerpo, sombra: sombra, dibProta: dibProta, venta: venta, alerta: alerta, ICO_PAJARO: ICO_PAJARO, ICONOS: ICONOS, VINETAS: VINETAS, cabezaDe: cabezaDe, busto: busto, sBusto: sBusto, sLz: sLz, mano: mano, sMoneda: sMoneda, sBolsaG: sBolsaG, sCorazon: sCorazon, chispa: chispa, sArmarioV: sArmarioV, sBancoV: sBancoV, ojo: ojo, LUGARES: LUGARES };
+  window.TrapiArte = { KIT: KIT, W: W, H: H, init: init, escena: escena, zonas: zonas, puntos: puntos, sprite: sprite, vineta: vineta };
 })();
