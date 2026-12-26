@@ -11,6 +11,7 @@ const LS = 'simple-weed-tracker-v1';      // mismo nombre de siempre: no se pier
 const LS_BAK = LS + '-backup';
 const LS_SEC = 'wt-sec';                  // PIN / Face ID (solo este móvil)
 const LS_SES = 'wt-session';              // sesión de la cuenta (solo este móvil)
+const LS_JUEGO = 'wt-juego';              // partida del juego en este móvil
 const TYPES = [
   {id:'polen', name:'Polen', color:'#C9A15B'},
   {id:'choco', name:'Choco', color:'#6B4226'},
@@ -47,7 +48,15 @@ function defSettings(){
            gPerJoint:0.33, stockFrom:'', reduce:{on:false, from:3, target:1, start:''},
            mode:'', slab:'', stockCut:null, coins:0, cw:{}, owned:[], pal:'mint', fx:'ceniza', plants:true, ash:true, bonusDay:'' };
 }
-function def(){ return { v:2, counts:{}, countsU:{}, pitis:{}, log:[], buys:[], dealers:[], del:{}, settings:defSettings(), settingsU:0, updatedAt:0 }; }
+function def(){ return { v:2, counts:{}, countsU:{}, pitis:{}, log:[], buys:[], dealers:[], del:{}, game:null, settings:defSettings(), settingsU:0, updatedAt:0 }; }
+
+/* partida del juego: {r,l,u,s} (reinicios, total ganado, fecha y texto opaco del propio juego) */
+function juegoLimpio(g){ const n = v => typeof v === 'number' && v >= 0 && v <= 1e300; return g && typeof g === 'object' && n(g.r) && n(g.l) && n(g.u) && typeof g.s === 'string' && g.s.length <= 60000 && g.s[0] === '{' ? { r:g.r, l:g.l, u:g.u, s:g.s } : null; }
+// > 0 si a es mejor que b
+const juegoCmp = (a, b) => !a || !b ? !!a - !!b : (a.r - b.r) || (a.l - b.l) || (a.u - b.u);
+const juegoMejor = (a, b) => juegoCmp(b, a) > 0 ? b : a;
+const juegoLocal = () => juegoLimpio(readJSON(LS_JUEGO));
+function juegoAlDia(){ const j = juegoLocal(); if(juegoCmp(j, S.game) > 0){ S.game = j; save(); } }
 
 const str = (v, max) => String(v ?? '').slice(0, max);
 function sanitize(d){
@@ -89,6 +98,7 @@ function sanitize(d){
     reduce: { on: !!(s.reduce && s.reduce.on), from: clamp(Math.round(num(s.reduce?.from))||3,1,50),
               target: clamp(Math.round(num(s.reduce?.target))||1,0,50), start: DAY_RE.test(s.reduce?.start) ? s.reduce.start : '' }
   };
+  o.game = juegoLimpio(d.game);
   o.settingsU = num(d.settingsU)||0;
   o.updatedAt = num(d.updatedAt)||0;
   return o;
@@ -208,7 +218,7 @@ function choose(text, sub, yes, no){
     $('dNo').onclick = () => done(false); $('dYes').onclick = () => done(true);
   });
 }
-const hasLocalData = () => Object.values(S.counts||{}).some(n => n > 0) || (S.buys||[]).length > 0 || (S.dealers||[]).length > 0;
+const hasLocalData = () => Object.values(S.counts||{}).some(n => n > 0) || (S.buys||[]).length > 0 || (S.dealers||[]).length > 0 || !!(S.game && (S.game.r > 0 || S.game.l > 0));
 function openSheet(html){ $('sheet').innerHTML = html; $('veil').classList.add('show'); }
 function closeSheet(){ $('veil').classList.remove('show'); }
 $('veil').addEventListener('click', e => { if(e.target.id === 'veil' || e.target.closest('[data-close]')) closeSheet(); });
@@ -726,10 +736,11 @@ function openSettings(scrollTo){
   if($('loginBtn')) $('loginBtn').onclick = () => accountForm('login');
   if($('syncNow')) $('syncNow').onclick = async () => { $('syncInfo').textContent = 'Sincronizando…'; await syncNow(true); if($('syncInfo')) $('syncInfo').textContent = syncInfo(); };
   if($('logout')) $('logout').onclick = async () => {
-    if(await ask('¿Cerrar sesión en este móvil?', 'Tus datos se quedan aquí y en la nube.', 'Cerrar sesión')){ await syncNow(); SES = null; localStorage.removeItem(LS_SES); openSettings(); }
+    if(await ask('¿Cerrar sesión en este móvil?', 'Tus datos se quedan aquí y en la nube.', 'Cerrar sesión')){ juegoAlDia(); await syncNow(); SES = null; localStorage.removeItem(LS_SES); openSettings(); }
   };
 
   $('sExp').onclick = () => {
+    juegoAlDia();
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([JSON.stringify(S, null, 2)], {type:'application/json'}));
     a.download = `wt-copia-${todayKey()}.json`; document.body.appendChild(a); a.click(); a.remove();
@@ -746,7 +757,7 @@ function openSettings(scrollTo){
       if(!looks){ toast('Ese archivo no es una copia de la app'); return; }
       const n = Object.keys(clean.counts).length, b = clean.buys.length, dl = clean.dealers.length;
       if(await ask('¿Importar esta copia?', `${n} días, ${b} compras, ${dl} ${W().dealers}. Se juntará con lo que ya tienes.`, 'Importar')){
-        S = merge(S, clean); S.updatedAt = Date.now(); persist(); scheduleSync(); closeSheet(); applyLook(); renderAll(); toast('Copia importada');
+        S = merge(S, clean); S.updatedAt = Date.now(); persist(); scheduleSync(); closeSheet(); applyLook(); renderAll(); if(window.WTGames) WTGames.remoto(); toast('Copia importada');
       }
     });
   };
@@ -768,7 +779,8 @@ function holdButton(el, ms, done){
 }
 function panic(){
   gen++; clearTimeout(syncTimer);
-  [LS, LS_BAK, LS_SEC, LS_SES].forEach(k => { try{ localStorage.removeItem(k); }catch(e){} });
+  if(window.WTGames) WTGames.panic(); // antes de borrar: tira el juego sin que guarde
+  [LS, LS_BAK, LS_SEC, LS_SES, LS_JUEGO].forEach(k => { try{ localStorage.removeItem(k); }catch(e){} });
   try{ sessionStorage.clear(); }catch(e){}
   S = def(); SEC = {}; SES = null;
   if(navigator.vibrate) navigator.vibrate([30,40,30]);
@@ -965,6 +977,7 @@ function merge(a, b){
   days.forEach(d => { const ua = a.countsU[d]||0, ub = b.countsU[d]||0; const v = (ub > ua ? b : a).counts[d] || 0; if(v > 0) o.counts[d] = v; const u = Math.max(ua,ub); if(u) o.countsU[d] = u; const pv = Math.min(v, ((ub > ua ? b : a).pitis || {})[d] || 0); if(pv > 0) o.pitis[d] = pv; });
   o.del = {...a.del}; for(const [k,v] of Object.entries(b.del)) o.del[k] = Math.max(o.del[k]||0, v);
   const pick = (la, lb) => { const m = new Map(); [...la, ...lb].forEach(x => { const c = m.get(x.id); if(!c || (x.u||0) > (c.u||0)) m.set(x.id, x); }); return [...m.values()].filter(x => !(o.del[x.id] && o.del[x.id] >= (x.u||0))); };
+  o.game = juegoMejor(a.game, b.game);
   o.dealers = pick(a.dealers, b.dealers);
   o.buys = pick(a.buys, b.buys);
   const logs = [...new Set([...a.log, ...b.log])].sort((x,y) => x-y), per = {};
@@ -1004,6 +1017,7 @@ async function syncNow(verbose){
         const enc = await encrypt(S, SES.key); await putRemote(tok, SES.uid, {...enc, salt: SES.salt, updatedAt: Date.now()});
       }
       if(g !== gen || SES !== ses) return;
+      if(window.WTGames) WTGames.remoto();
       SES.lastSync = Date.now(); writeJSON(LS_SES, SES);
       if(verbose) toast('Copia en la nube al día');
     }catch(e){ if(verbose) toast(e.message || 'Error al sincronizar'); }
@@ -1043,17 +1057,19 @@ function accountForm(mode, recover){
       if(!salt) salt = b64(rand(16));
       // la clave ya no depende de la contraseña: así se puede restablecer por correo sin perder nada
       const keyRaw = remote && remote.dk ? remote.dk : remote && remote.blob ? await deriveKey(pw, salt) : b64(rand(32));
+      juegoAlDia();
       if(remote && remote.blob){
         let rd;
         try{ rd = sanitize(await decrypt(remote, keyRaw)); }catch(e){ throw new Error('No se han podido abrir tus datos de la nube'); }
         if(hasLocalData()){
           const imp = await choose('¿Importar los datos de este móvil a tu cuenta?', 'Si importas, se juntan con los que ya tiene la cuenta y no se borra nada. Si no, este móvil se queda solo con lo de la cuenta.', 'Importar', 'No importar');
           S = imp ? merge(S, rd) : rd;
+          if(!imp && window.WTGames) WTGames.panic(); // la partida de este móvil no se cuela en la cuenta
         } else S = merge(S, rd);
         S.updatedAt = Date.now(); persist();
       } else if(hasLocalData()){
         const imp = await choose('¿Importar los datos de este móvil a tu cuenta?', 'Se guardarán en la nube para que no se pierdan. Si no, la cuenta empieza vacía y este móvil también.', 'Importar', 'Empezar de cero');
-        if(!imp){ S = def(); S.updatedAt = Date.now(); persist(); }
+        if(!imp){ S = def(); S.updatedAt = Date.now(); persist(); if(window.WTGames) WTGames.panic(); }
       }
       SES = { email, uid: u, idToken: tok, refreshToken: res.refreshToken, exp: Date.now() + (+res.expiresIn || 3600) * 1000, key: keyRaw, salt, lastSync: 0 };
       writeJSON(LS_SES, SES);
@@ -1106,11 +1122,11 @@ function applyLook(){
   document.querySelectorAll('[data-w]').forEach(el => el.textContent = W()[el.dataset.w]);
   $('lockNow').classList.toggle('hidden', !SEC.pinHash);
   if(window.WTfx) WTfx.look();
+  if(window.WTGames) WTGames.look();
 }
-const tabSub = () => ({ tracker: W().sub, buys: 'Lo que te gastas', stats: 'Cómo vas', dealers: S.settings.discreet ? 'Tus contactos' : 'Tus dealers, puntuados', shop: 'Papelas, temas y ceniza', games: 'Minijuegos y papelas', stock: 'Lo que te queda' })[tab];
+const tabSub = () => ({ tracker: W().sub, buys: 'Lo que te gastas', stats: 'Cómo vas', dealers: S.settings.discreet ? 'Tus contactos' : 'Tus dealers, puntuados', shop: 'Papelas, temas y ceniza', games: S.settings.discreet ? 'Minijuegos' : 'Minijuegos y papelas', stock: 'Lo que te queda' })[tab];
 function switchTab(t){
   if((t === 'dealers' || t === 'stock') && isTab()) t = 'tracker';
-  if(t === 'games' && !matchMedia('(min-width:1000px)').matches) t = 'tracker';
   const prev = tab; tab = t;
   document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x.dataset.tab === t));
   ['tracker','buys','stats','stock','dealers','games','shop'].forEach(x => $('tab-'+x).classList.toggle('hidden', x !== t));
@@ -1125,7 +1141,7 @@ document.addEventListener('pointerdown', e => {
   const b = e.target.closest('button, .tabs button'); if(!b || b.closest('.round, #board, .pad, .gate-j') || b.disabled) return;
   try{ navigator.vibrate && navigator.vibrate(4); }catch(_){}
 }, {passive:true});
-/* escritorio: atajos de teclado, sync en vivo, y si se encoge la ventana se sale de Juegos */
+/* escritorio: atajos de teclado y sync en vivo */
 document.addEventListener('keydown', e => {
   if(e.ctrlKey || e.metaKey || e.altKey || !matchMedia('(min-width:1000px)').matches) return;
   const t = e.target; if(t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable)) return;
@@ -1142,7 +1158,6 @@ document.addEventListener('keydown', e => {
 });
 setInterval(() => { if(!document.hidden && matchMedia('(min-width:1000px)').matches) syncNow(); }, 45000);
 window.addEventListener('focus', () => { if(matchMedia('(min-width:1000px)').matches) syncNow(); });
-matchMedia('(min-width:1000px)').addEventListener?.('change', ev => { if(!ev.matches && tab === 'games') switchTab('tracker'); });
 if(window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', applyLook);
 
 function netState(){ $('offlineTag').classList.toggle('hidden', navigator.onLine); if(navigator.onLine) syncNow(); }
