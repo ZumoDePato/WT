@@ -31,6 +31,11 @@
 .tj-b.esc.ya{background:var(--coral);color:#fff}
 .tj .tj-b:not(.x):not(.y):active,.tj .tj-m:not(.x):active .tj-pre,.tj .tj-ico:active{transform:translateY(4px);box-shadow:0 1px 0 var(--tinta)}
 .tj-b.no,.tj-pre.no{filter:saturate(.35);opacity:.72}
+/* habilidades */
+.tj-habs{display:flex;gap:7px;margin:0 0 12px;overflow-x:auto;scrollbar-width:none;padding-bottom:5px}.tj-habs::-webkit-scrollbar{display:none}.tj-habs:empty{display:none}
+.tj-habs button{flex:1 0 62px;max-width:96px;position:relative;overflow:hidden;min-height:62px;border:3px solid var(--tinta);border-radius:13px;background:#cfc6ff;box-shadow:0 4px 0 var(--tinta);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 2px}
+.tj-habs canvas{width:30px;height:30px;position:relative}.tj-habs small{font-size:11px;font-weight:800;line-height:1.05;position:relative}.tj-habs u{position:absolute;inset:0;background:var(--ambar);transform:scaleX(0);transform-origin:left}
+.tj-habs button.no{background:#d9d2c0;box-shadow:none}.tj-habs button.no canvas{filter:grayscale(1);opacity:.55}.tj-habs button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--tinta)}
 .tj-alm{display:flex;align-items:center;gap:9px;font-size:13px;font-weight:800;color:var(--text);margin-bottom:12px}
 .tj-alm div{flex:1;height:15px;border:3px solid var(--tinta);border-radius:9px;background:var(--crema);overflow:hidden}
 .tj-alm u{display:block;height:100%;background:var(--teal);transform-origin:left}.tj-alm.lleno u{background:var(--coral)}

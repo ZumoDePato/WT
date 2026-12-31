@@ -1,7 +1,7 @@
 // WT · funciona sin conexión. Sube VERSION en cada cambio.
-const VERSION = 'wt-v54';
+const VERSION = 'wt-v55';
 const SHELL = ['./', 'index.html', 'app.js', 'shop.js', 'cards.js', 'games.js', 'manifest.webmanifest',
-  'juego/estilo.css', 'juego/config.js', 'juego/arte.js', 'juego/arte-3-4.js', 'juego/arte-5-6.js', 'juego/arte-7.js', 'juego/logica.js', 'juego/ui.js',
+  'juego/estilo.css', 'juego/config.js', 'juego/arte.js', 'juego/arte-3-4.js', 'juego/arte-5-6.js', 'juego/arte-7.js', 'juego/arte-8.js', 'juego/arte-9.js', 'juego/logica.js', 'juego/ui.js',
   'img/joint-v2.webp', 'img/joint-lit-v2.webp', 'img/joint-off-v2.webp', 'img/joint-stub.webp', 'img/cig-v2.webp', 'img/cig-lit-v2.webp', 'img/cig-off-v2.webp', 'img/cig-stub-v2.webp', 'img/logo-cig.webp', 'img/bud.webp', 'img/bud-a.png', 'img/leaf-rate.webp', 'img/papela-v2.webp', 'img/logo-badge.png', 'img/logo-leaf3d.webp', 'img/logo-leaf3d-hd.webp',
   'img/icon-192.png', 'img/icon-512.png', 'img/apple-touch-icon.png'];
 

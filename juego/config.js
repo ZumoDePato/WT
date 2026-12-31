@@ -1,7 +1,7 @@
 /* Del banco al búnker · TODOS los valores del juego están aquí.
    Los textos van en pareja [normal, discreto]. */
 window.TrapiCfg = {
-  version: 2,               // sube si una versión vieja del juego no podría leer el guardado
+  version: 3,               // sube si una versión vieja del juego no podría leer el guardado
   nombre: ['Del banco al búnker', 'El huerto'],
   desc: ['De trapichear en el parque a montar un imperio', 'Cultiva, vende y haz crecer tu huerto'],
 
@@ -23,7 +23,9 @@ window.TrapiCfg = {
     4: { nombre: ['La nave', 'La cooperativa'], coste: 7000 },
     5: { nombre: ['El laboratorio', 'La conservera'], coste: 80000 },
     6: { nombre: ['El barrio', 'Las tiendas'], coste: 9e5 },
-    7: { nombre: ['La mafia', 'El sindicato hortelano'], coste: 1e7 }
+    7: { nombre: ['La mafia', 'El sindicato hortelano'], coste: 1e7 },
+    8: { nombre: ['La isla', 'La finca de la isla'], coste: 1.2e8 },
+    9: { nombre: ['La Luna', 'La huerta espacial'], coste: 1.4e9 }
   },
 
   // crece: s · cosecha: unidades por maceta · suerte: probabilidad de cosecha doble · desbloqueo: precio único
@@ -39,7 +41,11 @@ window.TrapiCfg = {
     chispazo:  { nombre: ['Chispas', 'Caramelos con chispa'],             etapa: 5, maq: 'm_chispazo',  precio: 110 },
     gominolas: { nombre: ['Gominolas Cósmicas', 'Gominolas de fruta'],    etapa: 5, maq: 'm_gominolas', precio: 190 },
     jarabe:    { nombre: ['Jarabe Neón', 'Mermelada'],                    etapa: 5, maq: 'm_jarabe',    precio: 330 },
-    cristal:   { nombre: ['Cristal de Unicornio', 'Caramelo de cristal'], etapa: 5, maq: 'm_cristal',   precio: 600 }
+    cristal:   { nombre: ['Cristal de Unicornio', 'Caramelo de cristal'], etapa: 5, maq: 'm_cristal',   precio: 600 },
+    coco:      { nombre: ['Coco Eléctrico', 'Coco con burbujas'],         etapa: 8, maq: 'm_coco',      precio: 1100 },
+    helado:    { nombre: ['Helado Volcánico', 'Helado picante'],          etapa: 8, maq: 'm_volcan',    precio: 2000 },
+    queso:     { nombre: ['Queso Lunar', 'Queso con agujeros'],           etapa: 9, maq: 'm_queso',     precio: 3800 },
+    estrella:  { nombre: ['Estrella Fugaz', 'Galleta de estrella'],       etapa: 9, maq: 'm_estrella',  precio: 7000 }
   },
   riego: { adelanta: .12, espera: 4 },   // tocar una planta: adelanta un 12 % de su tiempo, cada 4 s
 
@@ -89,7 +95,21 @@ window.TrapiCfg = {
     banda:        { etapa: 7, base: 1.5e6, por: 1, max: 60, nombre: ['La banda', 'La peña'], efecto: '+1 de fuerza para conquistar territorios', frase: '«Jefe, ¿los pegamos o les reñimos?»' },
     t_lavanderia: { etapa: 7, base: 2e6,   por: 2500, frio: .1, max: 50, nombre: ['Lavandería El Burbujeo', 'Lavandería El Burbujeo'], efecto: 'Da dinero limpio y baja el Calor' },
     t_floristeria:{ etapa: 7, base: 7e6,   por: 8000, frio: .1, max: 50, nombre: ['Floristería Mustia', 'Floristería Mustia'], efecto: 'Da dinero limpio y baja el Calor' },
-    t_kebab:      { etapa: 7, base: 2.5e7, por: 26000, frio: .15, max: 50, nombre: ['Kebab Los Hermanos', 'Kebab Los Hermanos'], efecto: 'Da dinero limpio y baja el Calor' }
+    t_kebab:      { etapa: 7, base: 2.5e7, por: 26000, frio: .15, max: 50, nombre: ['Kebab Los Hermanos', 'Kebab Los Hermanos'], efecto: 'Da dinero limpio y baja el Calor' },
+    // etapa 8
+    m_coco:      { etapa: 8, base: 2.5e7, por: .04, max: 50, nombre: ['Palmera ordeñadora', 'Palmera ordeñadora'], efecto: ['Fabrica Coco Eléctrico', 'Fabrica coco con burbujas'] },
+    m_volcan:    { etapa: 8, base: 6e7,   por: .04, max: 50, nombre: ['Volcán heladero', 'Volcán heladero'], efecto: ['Fabrica Helado Volcánico', 'Fabrica helado picante'] },
+    z_submarino: { etapa: 8, base: 4e7,   por: .12, paga: 13, max: 50, nombre: ['Submarino de bañera', 'Submarino de bañera'], efecto: 'Vende solo y paga 13 veces más, menos la comisión', frase: '«Glu, glu. Eso es que sí»' },
+    i_banco:     { etapa: 8, base: 5e7,   por: .05, max: 25, nombre: ['Banco de la Palmera', 'Banco de la Palmera'], efecto: '+5 % a todo lo que ganas', frase: '«¿De dónde sale este dinero? Da igual, pase»' },
+    i_hamaca:    { etapa: 8, base: 3e7,   por: .03, frio: .08, max: 20, nombre: ['Hamaca', 'Hamaca'], efecto: ['Baja el Calor y suma un 3 % a lo que ganas fuera', 'Baja los avisos y suma un 3 % a lo que ganas fuera'] },
+    // etapa 9
+    m_queso:     { etapa: 9, base: 3e8,   por: .04, max: 50, nombre: ['Mina de queso', 'Mina de queso'], efecto: ['Fabrica Queso Lunar', 'Fabrica queso con agujeros'] },
+    m_estrella:  { etapa: 9, base: 8e8,   por: .04, max: 50, nombre: ['Cazaestrellas', 'Horno de galletas'], efecto: ['Fabrica Estrella Fugaz', 'Fabrica galletas de estrella'] },
+    z_marcianos: { etapa: 9, base: 5e8,   por: .14, paga: 18, max: 50, nombre: ['Los marcianos', 'Los marcianos'], efecto: 'Compran solos y pagan 18 veces más, menos la comisión', frase: '«Bip. Póngame cuarto y mitad»' },
+    c_cohete:    { etapa: 9, costes: [1e9, 8e9, 6e10, 5e11], por: [1, 1.3, 1.7, 2.3, 3.2], nombre: ['Cohete', 'Cohete'], efecto: 'Más viajes: sube todo lo que ganas',
+                   niveles: ['De cartón', 'De hojalata', 'Con alerones', 'De lujo', 'Dorado'] },
+    c_cupula:    { etapa: 9, base: 4e8,   por: .15, max: 20, nombre: ['Cúpulas', 'Cúpulas'], efecto: '+15 % de almacén' },
+    c_estatua:   { etapa: 9, costes: [2e10, 3e11, 5e12], por: .3, nombre: ['Estatua en la Luna', 'Estatua en la Luna'], efecto: 'Se ve desde la Tierra. +30 % a todo lo que ganas' }
   },
 
   /* Guardias: solo patrullan con el juego delante. Avisan, pasan y, si te ven, multa.
@@ -117,7 +137,10 @@ window.TrapiCfg = {
     pedido:     { texto: ['Un señor con maletín se lleva un buen pellizco del almacén. Paga mejor que nadie.', 'Un restaurante se lleva un buen pellizco del almacén. Paga mejor que nadie.'], a: ['Vendido', { vende: .3, paga: 1.6, calor: 18 }], b: ['Mejor no', { calor: -8 }] },
     inspeccion: { texto: ['Una inspectora pregunta por qué huele a selva.', 'Una inspectora quiere ver los papeles.'], a: ['Invitarla a merendar', { seg: -25, calor: -30 }], b: ['Hacerte el sueco', { prob: .5, bien: { calor: -10 }, mal: { calor: 30 } }] },
     plaga:      { texto: ['Unos bichos han reservado mesa en tus macetas.', 'Unos bichos han reservado mesa en tus macetas.'], a: ['Echar colonia', { seg: -15 }], b: ['Que aproveche', { plantas: .5 }] },
-    rival:      { texto: ['Don Berenjena te ofrece dinero ya, a cambio de vender más barato un rato.', 'La competencia te ofrece dinero ya, a cambio de vender más barato un rato.'], a: ['Trato hecho', { seg: 80, trato: 60 }], b: ['Mandarlo a paseo', { prob: .5, bien: { hojas: 1 }, mal: { pierde: .15 } }] }
+    rival:      { texto: ['Don Berenjena te ofrece dinero ya, a cambio de vender más barato un rato.', 'La competencia te ofrece dinero ya, a cambio de vender más barato un rato.'], a: ['Trato hecho', { seg: 80, trato: 60 }], b: ['Mandarlo a paseo', { prob: .5, bien: { hojas: 1 }, mal: { pierde: .15 } }] },
+    influencer: { etapa: 4, texto: ['Alguien quiere grabar un vídeo en tu local. Tiene muchos seguidores.', 'Alguien quiere grabar un vídeo en tu local. Tiene muchos seguidores.'], a: ['Que grabe', { seg: 50, calor: 22 }], b: ['Taparte la cara', { calor: -5 }] },
+    loro:       { etapa: 8, texto: ['Un loro se ha aprendido todo lo que dices por teléfono.', 'Un loro se ha aprendido todo lo que dices por teléfono.'], a: ['Darle pipas', { seg: -20, calor: -15 }], b: ['Enseñarle una copla', { prob: .6, bien: { calor: -20 }, mal: { calor: 25 } }] },
+    marciano:   { etapa: 9, texto: ['Un marciano te cambia una vaca por parte del almacén.', 'Un marciano te cambia una vaca por parte del almacén.'], a: ['Me la quedo', { pierde: .1, hojas: 1 }], b: ['Regatear', { prob: .5, bien: { seg: 120 }, mal: { pierde: .1 } }] }
   } },
 
   // cada territorio sube un 20 % todo lo que ganas. fuerza = la que hace falta para ir seguro
@@ -132,14 +155,39 @@ window.TrapiCfg = {
   // Cambiar de ciudad: Respeto = raíz de (ganado en esta ciudad / base)
   prestigio: { etapa: 6, base: 1e7, por: .1 },
 
-  misiones: { hojas: 2, lista: { ventas: [['Haz # ventas a mano'], 40], cosechas: [['Cosecha # plantas'], 25], esquivas: [['Esquiva a # patrullas'], 4], pedidos: [['Entrega # pedidos'], 6, 3], mejoras: [['Compra # mejoras'], 30] } },
+  // el Respeto se puede gastar en ventajas que duran para siempre (gastarlo no quita su +10 %)
+  arbol: {
+    r_cartera:   { costes: [1, 4, 10, 25], por: [10, 500, 2e4, 1e6, 5e7], nombre: 'Cartera llena', efecto: 'Empiezas cada ciudad con más dinero' },
+    r_labia:     { costes: [1, 3, 8, 20], por: 1, nombre: 'Labios de oro', efecto: 'Vendes a mano una tanda más cada vez' },
+    r_contactos: { costes: [2, 6, 15, 40], por: 1, nombre: 'Contactos', efecto: 'Empiezas un lugar más adelante' },
+    r_maleta:    { costes: [2, 5, 12], por: 5, nombre: 'Maleta ordenada', efecto: 'Te llevas a Nico, a La Yaya y parte de la mochila' },
+    r_garra:     { costes: [2, 4, 8, 14, 22], por: .12, nombre: 'Garra', efecto: 'Las habilidades vuelven un 12 % antes' },
+    r_siesta:    { costes: [1, 3, 6, 12], por: .08, nombre: 'Buena siesta', efecto: '+8 % de lo que ganas fuera' },
+    r_fresco:    { costes: [2, 5, 10, 18], por: .15, nombre: 'Sangre fría', efecto: 'Todo calienta un 15 % menos' },
+    r_fama:      { costes: [1, 4, 9], por: .3, nombre: 'Buena fama', efecto: 'Las patrullas tardan un 30 % más en volver' }
+  },
+
+  // habilidades de los personajes. cada: s de espera · dura: s de efecto
+  habilidades: {
+    nico:    { cada: 90,  dura: 15, x: 3, nombre: 'Megáfono', efecto: 'Vendes el triple de rápido' },
+    yaya:    { cada: 150, nombre: 'Merienda', efecto: 'Todas las plantas, listas y cosechadas' },
+    rayo:    { cada: 200, nombre: 'Turbo', efecto: 'Entrega todos los pedidos, aunque falte género' },
+    chispas: { cada: 180, dura: 20, x: 3, nombre: 'Cruce de cables', efecto: 'Todo crece y se fabrica al triple' },
+    gestora: { cada: 300, seg: 45, nombre: 'Factura creativa', efecto: 'Cobras 45 s de golpe' },
+    primo:   { cada: 210, dura: 20, x: 3, nombre: 'Fiesta', efecto: 'Las zonas venden el triple' },
+    banda:   { cada: 240, frio: 40, nombre: 'Paseo', efecto: '-40' }
+  },
+
+  misiones: { hojas: 2, lista: { ventas: [['Haz # ventas a mano'], 40], cosechas: [['Cosecha # plantas'], 25], esquivas: [['Esquiva a # patrullas'], 4], pedidos: [['Entrega # pedidos'], 6, 3], mejoras: [['Compra # mejoras'], 30], habilidades: [['Usa # habilidades'], 10, 2] } },
   logros: {
     v1: ['ventas', 10, 'Primeros clientes', 1], v2: ['ventas', 250, 'Labia de oro', 3], v3: ['ventas', 2000, 'Leyenda del barrio', 8],
     c1: ['cosechas', 10, 'Mano verde', 1], c2: ['cosechas', 300, 'Dedos de jardinero', 4],
     e1: ['esquivas', 5, 'Aquí no hay nadie', 2], e2: ['esquivas', 60, 'El invisible', 6], p1: ['pelos', 3, 'Por los pelos', 3],
     d1: ['pedidos', 10, 'Servicio a domicilio', 2], d2: ['pedidos', 150, 'Más rápido que Correos', 6], m1: ['multas', 3, 'Coleccionista de multas', 1], r1: ['redadas', 1, 'Mudanza sorpresa', 2],
     s3: ['etapa', 3, 'Independizado', 2], s5: ['etapa', 5, 'Con bata y todo', 4], s7: ['etapa', 7, 'Un sillón muy grande', 8],
-    t1: ['territorios', 1, 'Con banderita', 4], t5: ['territorios', 5, 'Berenjena al horno', 20], x1: ['mudanzas', 1, 'Ciudad nueva, vida nueva', 10]
+    t1: ['territorios', 1, 'Con banderita', 4], t5: ['territorios', 5, 'Berenjena al horno', 20], x1: ['mudanzas', 1, 'Ciudad nueva, vida nueva', 10],
+    x2: ['mudanzas', 5, 'Culo inquieto', 20], h1: ['habilidades', 20, 'Trabajo en equipo', 3], h2: ['habilidades', 300, 'Jefe de verdad', 10], b1: ['eventos', 25, 'Buenas decisiones', 4],
+    s8: ['etapa', 8, 'Vacaciones pagadas', 12], s9: ['etapa', 9, 'Un pequeño paso', 20], l1: ['estatua', 3, 'Se te ve desde casa', 40], a1: ['arbol', 10, 'Con mucho respeto', 15]
   },
   tienda: {
     pot_ventas: { hojas: 5, dura: 300, nombre: ['Racha buena', 'Racha buena'], efecto: 'Todo se vende al doble durante 5 min' },

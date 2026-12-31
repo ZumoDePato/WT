@@ -29,7 +29,10 @@
     calor: [['calor', 'El Calor sube si vendes mucho. A 100, redada.', 'Los avisos suben si vendes mucho. A 100, inspección.']], redada: [['redada', 'Se llevan parte del almacén. Las mejoras, no.', 'Se llevan parte del almacén. Las mejoras, no.']],
     tapadera: [['tapadera', 'Nunca un calcetín dio tanto dinero.', 'Nunca un calcetín dio tanto dinero.']],
     gana: [['asalto_gana', 'Territorio tuyo: ganas un 20 % más en todo.', 'Zona tuya: ganas un 20 % más en todo.']], pierde: [['asalto_pierde', 'Esta vez, no. Te devuelven parte del dinero.', 'Esta vez, no. Te devuelven parte del dinero.']],
-    final: [['etapa7b', '«¡Esto no quedará así!»', '«¡Esto no quedará así!»'], ['final', 'Ha quedado así.', 'Ha quedado así.']], ciudad: [['ciudad', 'Ciudad nueva. Aquí ya te respetan.', 'Ciudad nueva. Aquí ya te respetan.']]
+    final: [['etapa7b', '«¡Esto no quedará así!»', '«¡Esto no quedará así!»'], ['final', 'Ha quedado así.', 'Ha quedado así.']], ciudad: [['ciudad', 'Ciudad nueva. Aquí ya te respetan.', 'Ciudad nueva. Aquí ya te respetan.'], ['respeto', 'Gasta el Respeto en la pestaña Ciudad.', 'Gasta el Respeto en la pestaña Ciudad.']],
+    etapa8: [['etapa8a', 'Una isla. Por motivos fiscales.', 'Una isla. Por motivos de playa.'], ['etapa8b', 'El volcán echa helado. No preguntes.', 'El volcán echa helado. No preguntes.']],
+    etapa9: [['etapa9a', 'La Tierra se queda pequeña.', 'La Tierra se queda pequeña.'], ['etapa9b', 'Un pequeño paso para ti, un gran negocio.', 'Un pequeño paso para ti, un gran huerto.']],
+    z_submarino: [['submarino', '«Glu, glu. Eso es que sí»', '«Glu, glu. Eso es que sí»']], z_marcianos: [['marcianos', '«Bip. Póngame cuarto y mitad»', '«Bip. Póngame cuarto y mitad»']], c_estatua: [['estatua', 'Modestia aparte.', 'Modestia aparte.']]
   };
   const quieto = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   const eur = n => L.abrevia(n) + ' €';
@@ -107,6 +110,7 @@
   function icono(cv, id){ const s = TrapiArte.sprite(id, { discreto: J.disc }); if(cv.dataset.id === id + J.disc) return; cv.dataset.id = id + J.disc; cv.width = s.width; cv.height = s.height; cv.className = 'px'; const c = cv.getContext('2d'); c.imageSmoothingEnabled = false; c.drawImage(s, 0, 0); }
   const iconos = () => J.el.querySelectorAll('canvas[data-i]').forEach(c => icono(c, c.dataset.i));
   const TABS = { mej: ['Mejoras', 1], neg: ['Pedidos', 3], ciu: ['Ciudad', 6], ret: ['Retos', 1], tie: ['Tienda', 1] };
+  const hay = k => TABS[k][1] <= J.p.etapa || (k === 'ciu' && J.p.respeto > 0);
   function monta(){
     const p = J.p; J.cache = {};
     J.el.innerHTML = `<div class="tj"><div class="tj-dos"><div class="tj-izq">
@@ -115,6 +119,7 @@
         <div class="tj-lug"><button id="tjAnt" aria-label="Lugar anterior">‹</button><span id="tjLug"></span><button id="tjSig" aria-label="Lugar siguiente">›</button></div><div class="tj-pots" id="tjPot"></div>
         <div class="tj-alerta hidden" id="tjAle" role="alert"><span></span><i><u></u></i></div><div class="tj-ev hidden" id="tjEv" role="alertdialog"></div></div>
       <div class="tj-acc"><button class="tj-b" id="tjPil"><canvas data-i="comprar"></canvas><span>${t('pillar')}</span><small></small></button><button class="tj-b ven" id="tjVen"><u></u><canvas data-i="vender"></canvas><span>Vender</span><small></small></button><button class="tj-b esc" id="tjEsc" aria-pressed="false"><canvas data-i="escondite"></canvas><span></span></button></div>
+      <div class="tj-habs" id="tjHab"></div>
       <div class="tj-alm" id="tjAlm"><span>Almacén</span><div><u></u></div><b></b></div>
       <div class="tj-alm tj-cal" id="tjCal"><span>${t('calor')}</span><div><u></u></div><button id="tjBaj" aria-pressed="false">${t('bajo')}</button></div></div>
       <div class="tj-der"><div class="tj-tabs" id="tjTab" role="tablist"></div><div id="tjPanel"></div>
@@ -126,9 +131,9 @@
     $q('#tjCan').onpointerdown = tocaEscena; listas();
   }
   function ve(n){ if(n < 1 || n > J.p.etapa || n === J.lugar) return; J.lugar = n; J.v = null; suena('toca'); if(J.tab === 'mej') pestana(); refresca(); }
-  function abre(k){ if(J.p.etapa < TABS[k][1]) return; J.tab = k; suena('toca'); listas(); }
+  function abre(k){ if(!hay(k)) return; J.tab = k; suena('toca'); listas(); }
   function listas(){   // lo que cambia al pasar de etapa
-    $q('#tjTab').innerHTML = Object.keys(TABS).filter(k => TABS[k][1] <= J.p.etapa).map(k => `<button role="tab" data-t="${k}" aria-selected="${k === J.tab}" class="${k === J.tab ? 'on' : ''}">${TABS[k][0]}</button>`).join('');
+    $q('#tjTab').innerHTML = Object.keys(TABS).filter(k => hay(k)).map(k => `<button role="tab" data-t="${k}" aria-selected="${k === J.tab}" class="${k === J.tab ? 'on' : ''}">${TABS[k][0]}</button>`).join('');
     $q('#tjTab').querySelectorAll('button').forEach(b => b.onclick = () => abre(b.dataset.t)); pestana();
   }
   function pestana(){ J.mej = {}; J.cache = {}; $q('#tjPanel').innerHTML = ''; PON[J.tab]($q('#tjPanel')); iconos(); refresca(); }
@@ -152,7 +157,9 @@
     },
     ciu(el){
       el.innerHTML = `${J.p.etapa >= 7 ? `<div class="tj-h"><h3>Territorios</h3><b class="tj-fue" id="tjFue"></b></div><div class="tj-mej">${C.territorios.lista.map((x, i) => `<div class="tj-m" data-a="${i}"><canvas data-i="${x.jefe ? 'berenjena' : 'territorio'}"></canvas><span><b>${par(x.nombre)}</b><small></small><div class="tj-hito"><u></u></div></span><button class="tj-pre"></button></div>`).join('')}</div>` : ''}
-      <div class="tj-h"><h3>Cambiar de ciudad</h3></div><div class="tj-m tj-ciu"><canvas data-i="ciudad"></canvas><span><b id="tjRes"></b><small>Empiezas de cero, pero el Respeto sube un ${C.prestigio.por * 100} % cada uno todo lo que ganes, para siempre. Guardas hojas, logros y lo de la tienda.</small></span></div><button class="tj-sube" id="tjMud"></button>`;
+      <div class="tj-h"><h3>Cambiar de ciudad</h3></div><div class="tj-m tj-ciu"><canvas data-i="ciudad"></canvas><span><b id="tjRes"></b><small>Empiezas de cero, pero el Respeto sube un ${C.prestigio.por * 100} % cada uno todo lo que ganes, para siempre. Guardas hojas, logros y lo de la tienda.</small></span></div><button class="tj-sube" id="tjMud"></button>
+      <div class="tj-h"><h3>Árbol de Respeto</h3><b class="tj-fue" id="tjLib"></b></div><p class="tj-txt">Ventajas para siempre. Gastar Respeto no te quita lo que ya suma.</p><div class="tj-mej">${Object.keys(C.arbol).map(k => `<div class="tj-m" data-r="${k}"><canvas data-i="${k}"></canvas><span><b>${C.arbol[k].nombre}<em></em></b><small>${C.arbol[k].efecto}</small></span><button class="tj-pre"></button></div>`).join('')}</div>`;
+      el.querySelectorAll('[data-r]').forEach(b => b.querySelector('button').onclick = () => { const q = b.querySelector('button'); if(!L.crece(J.p, b.dataset.r)) return niega(q); hunde(q); suena('hito'); refresca(); guarda(true); });
       el.querySelectorAll('[data-a]').forEach((b, i) => b.querySelector('button').onclick = () => { const q = b.querySelector('button'); if(!L.asalta(J.p, i)) return niega(q); hunde(q); suena('aviso'); ve(7); guarda(false); }); $q('#tjMud').onclick = mudanza;
     },
     ret(el){
@@ -194,6 +201,7 @@
     evento(r.evento);
     if(d && (J.mT += d) < .1) return; J.mT = 0;   // lo demás, diez veces por segundo
     const ps = Object.keys(p.pots), fp = ps.join() + J.disc; if(J.cache.pots !== fp){ J.cache.pots = fp; $q('#tjPot').innerHTML = ps.map(k => `<span><canvas data-i="${k}"></canvas><b></b></span>`).join(''); iconos(); }
+    habilidades();
     ps.forEach((k, i) => pon('pot' + i, $q('#tjPot').children[i].lastChild, 'text', reloj(p.pots[k])));
     for(const b of $q('#tjTab').children) pon('tab' + b.dataset.t, b, 'ojo', b.dataset.t !== J.tab && llama(b.dataset.t));
     AL[J.tab](p, r);
@@ -201,7 +209,7 @@
   const reloj = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
   const puede = k => { const c = L.compra(J.p, k, 1); return c.n > 0 && c.coste <= J.p.dinero; };
   // qué pestañas tienen algo que hacer ahora
-  const llama = k => { const p = J.p; return k === 'neg' ? p.pedidos.some(x => p.almacen[x.prod] >= x.n) : k === 'ret' ? p.misiones.lista.some(m => !m.cobrada && L.avance(p, m) >= C.misiones.lista[m.id][1]) : k === 'ciu' ? p.etapa >= 7 && !p.rt.asalto && C.territorios.lista.some((x, i) => !p.territorios[i] && p.dinero >= x.coste && L.opcionAsalto(p, i) > .6 && (!x.jefe || L.nTerr(p) === 4)) : false; };
+  const llama = k => { const p = J.p; return k === 'neg' ? p.pedidos.some(x => p.almacen[x.prod] >= x.n) : k === 'ret' ? p.misiones.lista.some(m => !m.cobrada && L.avance(p, m) >= C.misiones.lista[m.id][1]) : k === 'ciu' ? Object.keys(C.arbol).some(x => L.respetoLibre(p) >= C.arbol[x].costes[L.rama(p, x)]) || p.etapa >= 7 && !p.rt.asalto && C.territorios.lista.some((x, i) => !p.territorios[i] && p.dinero >= x.coste && L.opcionAsalto(p, i) > .6 && (!x.jefe || L.nTerr(p) === 4)) : false; };
   const AL = {
     mej(p){
       for(const l of $q('#tjLot').children) pon('lot' + l.dataset.l, l, 'on', String(p.lote) === l.dataset.l);
@@ -227,7 +235,9 @@
           pon(k + 's', b.querySelector('small'), 'text', si ? 'Es tuyo: +20 % a todo' : mio ? 'La banda está en ello...' : cierra ? t('berenjena') : `${Math.round(L.opcionAsalto(p, i) * 100)} % de que salga bien. Si no, recuperas el ${C.territorios.devuelve * 100} %`); pon(k + 'x', b.querySelector('u'), 'x', si ? 1 : mio ? cien(a.t / a.dur) : 0);
           pon(k + 'q', q, 'text', si ? 'Tuyo' : mio ? reloj(a.dur - a.t) : eur(x.coste)); pon(k + 'm', q, 'max', !!si); pon(k + 'n', q, 'no', !si && (!!a || cierra || p.dinero < x.coste)); }); }
       const g = L.respetoGana(p), b = C.prestigio; pon('res', $q('#tjRes'), 'text', `Respeto: ${p.respeto}` + (p.respeto ? ` (+${Math.round(p.respeto * b.por * 100)} %)` : '')); pon('mudn', $q('#tjMud'), 'no', g < 1);
-      const s = g ? `Mudarte: +${g} de Respeto` : 'Aún no te conocen lo suficiente'; if(J.cache.mud !== s){ J.cache.mud = s; $q('#tjMud').innerHTML = `${s}<small>El siguiente punto, al ganar ${eur(b.base * (g + 1) * (g + 1))} en esta ciudad</small>`; }
+      const s = g ? `Mudarte: +${g} de Respeto` : 'Aún no te conocen lo suficiente'; if(J.cache.mud !== s){ J.cache.mud = s; $q('#tjMud').innerHTML = `${s}<small>${p.etapa < b.etapa ? 'Podrás mudarte al llegar a ' + par(C.etapas[b.etapa].nombre) : `El siguiente punto, al ganar ${eur(b.base * (g + 1) * (g + 1))} en esta ciudad`}</small>`; }
+      pon('lib', $q('#tjLib'), 'text', `${L.respetoLibre(p)} para gastar`);
+      J.el.querySelectorAll('[data-r]').forEach(o => { const k = o.dataset.r, x = C.arbol[k], n = L.rama(p, k), q = o.querySelector('button'), tope = n >= x.costes.length; pon('rn' + k, o.querySelector('em'), 'text', n ? `${n} de ${x.costes.length}` : ''); pon('rc' + k, q, 'text', tope ? 'Tope' : `${x.costes[n]} de Respeto`); pon('rm' + k, q, 'max', tope); pon('ro' + k, q, 'no', !tope && L.respetoLibre(p) < x.costes[n]); });
     },
     ret(p){
       if(J.dia !== p.misiones.dia) return pestana();
@@ -238,13 +248,25 @@
       J.el.querySelectorAll('[data-c]').forEach(b => { const k = b.dataset.c, x = C.tienda[k], e = b.querySelector('em'), si = !!p.tengo[k], on = si && p.puesto[k.split('_')[0]] === k; pon('tn' + k, e, 'text', p.pots[k] ? reloj(p.pots[k]) : on ? 'Quitar' : si ? 'Poner' : `${x.hojas} hojas`); pon('tm' + k, e, 'max', si || !!p.pots[k]); pon('to' + k, b, 'on', on); pon('tk' + k, e, 'no', !si && p.hojas < x.hojas); });
     }
   };
-  const QUE = { ventas: 'ventas a mano', cosechas: 'cosechas', esquivas: 'patrullas esquivadas', pelos: 'esquivas justas', pedidos: 'pedidos', multas: 'multas', redadas: ['redadas', 'inspecciones'], territorios: 'territorios', mudanzas: 'mudanzas' };
+  const QUE = { ventas: 'ventas a mano', cosechas: 'cosechas', esquivas: 'patrullas esquivadas', pelos: 'esquivas justas', pedidos: 'pedidos', multas: 'multas', redadas: ['redadas', 'inspecciones'], territorios: 'territorios', mudanzas: 'mudanzas', habilidades: 'habilidades', eventos: 'decisiones', estatua: 'niveles de la estatua', arbol: 'ventajas del árbol' };
+
+  /* ---- habilidades de los personajes ---- */
+  function habilidades(){
+    const p = J.p, hs = L.habilidades(p), f = hs.join() + J.disc; if(J.cache.habs !== f){ J.cache.habs = f; $q('#tjHab').innerHTML = hs.map(k => `<button data-h="${k}" aria-label="${C.habilidades[k].nombre}: ${C.habilidades[k].efecto}"><u></u><canvas data-i="h_${k}"></canvas><small></small></button>`).join(''); iconos();
+      $q('#tjHab').querySelectorAll('button').forEach(b => b.onclick = () => habilidad(b.dataset.h, b)); }
+    hs.forEach((k, i) => { const b = $q('#tjHab').children[i], w = p.habs[k] || 0, e = p.rt.ef[k] || 0, x = C.habilidades[k]; pon('hx' + k, b.firstChild, 'x', e ? cien(e / x.dura) : 0); pon('ht' + k, b.lastChild, 'text', e ? Math.ceil(e) + ' s' : w ? reloj(w) : x.nombre); pon('hn' + k, b, 'no', w > 0 && !e); pon('ho' + k, b, 'on', e > 0); });
+  }
+  function habilidad(k, b){
+    const x = C.habilidades[k], r = L.usa(J.p, k); if(!r){ niega(b); if(!J.p.habs[k]) J.api.toast(J.p.rt.escondido ? 'Escondido no se puede' : k === 'rayo' ? 'No hay pedidos que entregar' : k === 'yaya' ? 'No hay plantas o no queda sitio' : k === 'banda' ? 'No hace falta' : 'Ahora no'); return; }
+    hunde(b); suena('hito'); const pt = puntos().prota; salta(pt, 12, r.e ? 'moneda' : ['#ffc83d', '#fff4dc', '#6a4cff']); numero(r.e ? '+' + eur(r.e) : r.n ? '+' + L.abrevia(r.n) : `¡${x.nombre}!`, pt, r.e ? '' : 'item');
+    if(!J.p.vistos['h_' + k]){ J.p.vistos['h_' + k] = 1; J.api.toast(`${x.nombre}: ${k === 'banda' ? `-${x.frio} ${t('calor')}` : x.efecto.toLowerCase()}`); } refresca(); guarda(false);
+  }
 
   /* ---- eventos con dos salidas ---- */
   function efecto(f){
     if(f.prob) return Math.round(f.prob * 100) + ' % de que salga bien'; const s = [], p = J.p; let e = 0;
     if(f.vende) for(const k in p.almacen) e += Math.floor(p.almacen[k] * f.vende) * L.precio(p, k) * f.paga; if(f.seg) e += f.seg > 0 ? f.seg * L.ingreso(p) : -Math.min(-f.seg * L.ingreso(p), p.dinero * .5);
-    if(Math.abs(e) >= 1) s.push((e > 0 ? '+' : '-') + eur(Math.abs(e))); if(f.calor) s.push(`${f.calor > 0 ? '+' : '-'}${Math.abs(f.calor)} ${t('calor')}`); if(f.trato) s.push(`-30 % ${f.trato} s`); if(f.plantas) s.push('Crecen más tarde'); return s.join(' · ') || 'Sin cambios';
+    if(Math.abs(e) >= 1) s.push((e > 0 ? '+' : '-') + eur(Math.abs(e))); if(f.calor) s.push(`${f.calor > 0 ? '+' : '-'}${Math.abs(f.calor)} ${t('calor')}`); if(f.trato) s.push(`-30 % ${f.trato} s`); if(f.plantas) s.push('Crecen más tarde'); if(f.hojas) s.push(`+${f.hojas} hoja`); if(f.pierde) s.push(`-${Math.round(f.pierde * 100)} % del almacén`); return s.join(' · ') || 'Sin cambios';
   }
   function evento(ev){
     const o = $q('#tjEv'), id = ev ? ev.id : ''; if(J.cache.ev !== id){ J.cache.ev = id; o.classList.toggle('hidden', !ev); if(!ev){ o.innerHTML = ''; return; } const x = C.eventos.lista[id];
@@ -304,7 +326,7 @@
     const pre = J.mej[k].pre, r = L.mejora(J.p, k, J.p.lote); if(!r) return niega(pre);
     hunde(pre); suena(r.hito ? 'hito' : 'compra'); J.brillo[k] = 1; anima(J.mej[k].cv, [{ transform: 'scale(1.3) rotate(-7deg)', filter: 'brightness(1.8)' }, { transform: 'none', filter: 'none' }], 380);
     const q = puntos(), im = L.MAQ.findIndex(x => P[x].maq === k), iz = L.ZON.indexOf(k);
-    const pt = im >= 0 ? (q.maquinas || [])[im] : iz >= 0 ? (q.zonas || [])[iz] : ['macetas', 'maceta', 'tiestos', 'luz', 'yaya', 'riego', 'abono', 'ventilacion'].includes(k) ? q.macetas[q.macetas.length - 1] : ['mochila', 'armario'].includes(k) ? q.almacen : q.prota;
+    const pt = q.mejoras && q.mejoras[k] ? q.mejoras[k] : im >= 0 ? (q.maquinas || [])[im] : iz >= 0 ? (q.zonas || [])[iz] : ['macetas', 'maceta', 'tiestos', 'luz', 'yaya', 'riego', 'abono', 'ventilacion'].includes(k) ? q.macetas[q.macetas.length - 1] : ['mochila', 'armario'].includes(k) ? q.almacen : q.prota;
     salta(pt, r.hito ? 16 : 8, ['#ffc83d', '#fff4dc', '#1fb5a3']); if(r.hito) numero('¡x2!', pt); refresca();
     const v = k.startsWith('t_') ? 'tapadera' : k; if(VIN[v] && !J.p.vistos[v]) vinetas(v);
     guarda(false);
@@ -316,13 +338,13 @@
   function cobrado(e){ suena('venta'); const q = puntos(); salta(q.venta, 8, 'moneda'); numero('+' + eur(e.e), q.venta); }
   function mudanza(){
     const b = $q('#tjMud'), g = L.respetoGana(J.p); if(g < 1) return niega(b); suena('toca');
-    panel([['ciudad', '', '']], `<div class="tj-gordo">+${g} de Respeto<small>Pierdes el dinero, el almacén, las mejoras y los territorios de esta ciudad. No se puede deshacer.</small></div>`, 'Hacer la maleta', () => { if(!J) return; if(!L.muda(J.p)) return; J.din = J.p.dinero; J.lugar = 1; J.tab = 'mej'; J.v = null; J.brillo = {}; monta(); suena('hito'); vinetas('ciudad'); guarda(true); }, 'Mejor me quedo');
+    panel([['ciudad', '', '']], `<div class="tj-gordo">+${g} de Respeto<small>Pierdes el dinero, el almacén, las mejoras y los territorios de esta ciudad. No se puede deshacer.</small></div>`, 'Hacer la maleta', () => { if(!J) return; if(!L.muda(J.p)) return; J.din = J.p.dinero; J.lugar = J.p.etapa; J.tab = 'mej'; J.v = null; J.brillo = {}; monta(); suena('hito'); vinetas('ciudad'); guarda(true); }, 'Mejor me quedo');
   }
   function tocaEscena(e){
     const c = $q('#tjCan').getBoundingClientRect(), x = (e.clientX - c.left) / c.width * TrapiArte.W, y = (e.clientY - c.top) / c.height * TrapiArte.H, v = J.v || vista();
     const z = TrapiArte.zonas(v).filter(q => x >= q.x - 3 && x <= q.x + q.w + 3 && y >= q.y - 3 && y <= q.y + q.h + 3).sort((a, b) => (a.id === 'maceta' ? 0 : 1) - (b.id === 'maceta' ? 0 : 1))[0];
     if(!z) return; if(z.id === 'cliente') return vende(); if(z.id === 'rayo') return abre('neg'); if(z.id === 'territorio') return abre('ciu');
-    if(z.id === 'maquina' || z.id === 'zona'){ const k = z.id === 'zona' ? L.ZON[z.i] : P[L.MAQ[z.i]].maq; if(J.tab !== 'mej') abre('mej'); const m = J.mej[k]; if(m){ m.b.scrollIntoView({ block: 'nearest', behavior: quieto() ? 'auto' : 'smooth' }); hunde(m.b); } return; }
+    if(z.id === 'maquina' || z.id === 'zona' || z.id === 'mejora'){ const k = z.k ? z.k : z.id === 'zona' ? L.ZON[z.i] : P[L.MAQ[z.i]].maq; if(J.tab !== 'mej') abre('mej'); const m = J.mej[k]; if(m){ m.b.scrollIntoView({ block: 'nearest', behavior: quieto() ? 'auto' : 'smooth' }); hunde(m.b); } return; }
     if(z.id !== 'maceta' || J.p.rt.escondido) return; const i = z.i + (J.lugar === 3 ? 4 : 0);
     const r = L.toca(J.p, i), pt = puntos().macetas[z.i]; if(!r) { const pl = J.p.plantas[i]; if(pl && !pl.variedad) niega($q('.tj-esc')); return; }
     if(r.lleno){ niega($q('#tjAlm')); return numero(t('lleno'), pt, 'mal'); }
@@ -335,7 +357,7 @@
     if(e.q === 'venta'){ suena('venta'); salta(q.venta, 5, 'moneda'); numero('+' + eur(e.e), q.venta); anima(din, [{ transform: 'scale(1.06)' }, { transform: 'none' }], 220); }
     else if(e.q === 'nico'){ if(J.reloj - (J.nicoT || 0) > 1.2){ J.nicoT = J.reloj; salta(q.venta, 1, 'moneda'); } }
     else if(e.q === 'yaya') { const pt = maceta(e.i); if(e.n && pt){ salta(pt, 3, e.v); numero('+' + e.n, pt, 'item'); } }
-    else if(e.q === 'zona'){ const pt = (q.zonas || [])[e.i]; if(pt && J.reloj - (J.zonT || 0) > .9){ J.zonT = J.reloj; salta(pt, 2, 'moneda'); numero('+' + eur(e.e), pt); } }
+    else if(e.q === 'zona'){ const pt = (q.zonas || [])[e.i] || (q.mejoras || {})[L.ZON[e.i]]; if(pt && J.reloj - (J.zonT || 0) > .9){ J.zonT = J.reloj; salta(pt, 2, 'moneda'); numero('+' + eur(e.e), pt); } }
     else if(e.q === 'entregado') cobrado(e);
     else if(e.q === 'evento') suena('aviso');
     else if(e.q === 'redada'){ suena('multa'); if(!J.p.vistos.redada) vinetas('redada'); J.api.toast(`${t('redada')} (-${L.abrevia(e.n)})`); guarda(false); }

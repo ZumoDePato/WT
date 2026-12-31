@@ -455,7 +455,9 @@
     4: { mas: [174, 222], ad: [17, 222] },
     5: { mas: [174, 222], ad: [17, 222] },
     6: { mas: [174, 222], ad: [17, 222] },
-    7: { mas: [114, 221], ad: [17, 222] }
+    7: { mas: [114, 221], ad: [17, 222] },
+    8: { mas: [174, 222], ad: [17, 222] },
+    9: { mas: [174, 222], ad: [17, 222] }
   };
   // mascotas en 24x22, mirando a la izquierda; f: 0 quieta, 1 parpadeo, 2 gesto
   var MASCOTAS = {
